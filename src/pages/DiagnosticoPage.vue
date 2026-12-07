@@ -1298,9 +1298,8 @@ onMounted(async () => {
 .diag__recado {
   margin: 1.5rem 0 0;
   padding: 1rem 1.15rem;
-  border-left: 3px solid var(--mv-hl);
-  background: var(--mv-surface);
-  border-radius: 0 12px 12px 0;
+  background: var(--mv-accent-tint);
+  border-radius: 12px;
   color: var(--mv-ink);
   line-height: 1.6;
   white-space: pre-line;
