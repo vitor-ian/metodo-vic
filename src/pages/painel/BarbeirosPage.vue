@@ -119,7 +119,10 @@
 
         <router-link
           class="bb-num"
-          :to="{ path: '/painel', query: { barbeiro: b.id, status: 'todos' } }"
+          :to="{
+            path: '/painel/respostas',
+            query: { barbeiro: b.id, status: 'todos' }
+          }"
           :title="$t('painel.barb.verDiagnosticos')"
         >
           <strong>{{ b.diagnosticos?.[0]?.count ?? 0 }}</strong>
@@ -161,7 +164,7 @@
                 <q-item
                   clickable
                   :to="{
-                    path: '/painel',
+                    path: '/painel/respostas',
                     query: { barbeiro: b.id, status: 'todos' }
                   }"
                 >

@@ -46,7 +46,7 @@
 
     <h2 class="res__sub">{{ $t('diag.resListen') }}</h2>
     <div class="res__recap">
-      <div v-for="(chave, i) in diagEscuta" :key="chave">
+      <div v-for="(chave, i) in chaves" :key="chave">
         <p class="res__recap-q">{{ $t(chave) }}</p>
         <p class="res__recap-a">{{
           escuta[i]?.trim() || $t('diag.resEmpty')
@@ -99,8 +99,11 @@ import {
  */
 const props = defineProps({
   placar: { type: Object, required: true },
-  // Respostas da escuta na ordem de diagEscuta.
+  // Respostas da escuta na ordem de `chaves`.
   escuta: { type: Array, required: true },
+  // Perguntas a mostrar. Um diagnóstico de antes do roteiro atual não tem as
+  // perguntas novas, e o painel passa só as que ele respondeu.
+  chaves: { type: Array, default: () => diagEscuta },
   estilo: { type: String, default: '' },
   atendimento: { type: String, default: '' },
   // As perguntas de reflexão são para o cliente; no painel ficam de fora.

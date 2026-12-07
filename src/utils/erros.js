@@ -12,6 +12,9 @@ const MAPA = [
   ['For security purposes', 'aguarde'],
   ['perfis_slug_key', 'slugUsado'],
   ['perfis_slug_check', 'slugFormato'],
+  ['perfis_slug_reservado', 'slugReservado'],
+  ['limite_planos', 'limitePlanos'],
+  ['pagina_incompleta', 'paginaIncompleta'],
   ['Failed to fetch', 'semConexao']
 ]
 

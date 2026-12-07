@@ -49,6 +49,24 @@
         <p class="mv-body diag__lead">{{ $t('envio.offText') }}</p>
       </section>
 
+      <!-- ================= JÁ RESPONDIDO (pelo pedido) ================= -->
+      <section v-else-if="tela === 'ja'" class="diag__screen">
+        <h1 class="mv-display mv-h2 diag__title">
+          {{ $t('servico.jaTitulo') }}
+        </h1>
+        <p class="mv-body diag__lead">{{ $t('servico.jaTexto') }}</p>
+        <q-btn
+          v-if="pedido"
+          unelevated
+          no-caps
+          class="mv-cta"
+          :to="`/pedido/${pedido.id}?t=${pedido.token}`"
+        >
+          <span>{{ $t('servico.voltarPedido') }}</span>
+          <q-icon name="arrow_forward" size="20px" />
+        </q-btn>
+      </section>
+
       <!-- ================= CAPA ================= -->
       <section v-else-if="tela === 'capa'" class="diag__screen">
         <p class="mv-kicker">
@@ -127,8 +145,9 @@
           }}
         </p>
 
-        <!-- Todas as oito são obrigatórias: a escuta ativa é o que o barbeiro
-             lê antes do atendimento, e meia escuta não serve de nada. -->
+        <!-- Todas são obrigatórias: a escuta ativa é o que o barbeiro lê
+             antes do atendimento, e meia escuta não serve de nada. As de
+             resposta curta (idade, profissão...) ganham campo de uma linha. -->
         <q-form greedy @submit="irParaTeste">
           <div class="diag__qa">
             <div
@@ -144,8 +163,10 @@
                 :for="`esc-${i}`"
                 v-model="escuta[i]"
                 outlined
-                type="textarea"
-                autogrow
+                :type="diagEscutaCurtas.has(chave) ? 'text' : 'textarea'"
+                :autogrow="!diagEscutaCurtas.has(chave)"
+                :inputmode="chave === 'diag.e9' ? 'numeric' : undefined"
+                :maxlength="diagEscutaCurtas.has(chave) ? 200 : undefined"
                 no-error-icon
                 :rules="[respondida]"
                 lazy-rules
@@ -617,6 +638,16 @@
 
         <div class="diag__actions">
           <q-btn
+            v-if="pedido"
+            unelevated
+            no-caps
+            class="mv-cta"
+            :to="`/pedido/${pedido.id}?t=${pedido.token}`"
+          >
+            <span>{{ $t('servico.voltarPedido') }}</span>
+            <q-icon name="arrow_forward" size="20px" />
+          </q-btn>
+          <q-btn
             v-if="linkWhats"
             unelevated
             no-caps
@@ -678,6 +709,7 @@ import CameraGuiada from '@/components/CameraGuiada.vue'
 import {
   diagEscuta,
   diagEscutaSugestoes,
+  diagEscutaCurtas,
   diagQuestions,
   diagAlternativas,
   diagEstilos,
@@ -695,6 +727,12 @@ import { linkWhatsapp } from '@/utils/whatsapp.js'
 const { t, locale } = useI18n()
 const route = useRoute()
 const slug = String(route.params.slug || '').toLowerCase()
+// Pedido: ?p=<id>&t=<token> abre o diagnóstico comprado num plano (mesmo com
+// o link público pausado) e liga a resposta ao pedido.
+const pedido =
+  route.query.p && route.query.t
+    ? { id: String(route.query.p), token: String(route.query.t) }
+    : null
 
 const {
   form,
@@ -713,7 +751,7 @@ const {
   resumo,
   carregarRascunho,
   limparRascunho
-} = useDiagnostico(t, slug)
+} = useDiagnostico(t, pedido ? `${slug}-${pedido.id}` : slug)
 
 const { baixar } = useDiagnosticoPdf(t)
 // As fotos só sobem depois que o diagnóstico foi gravado: o id e o token
@@ -782,8 +820,21 @@ function temSugestao(i, chaveSug) {
 /** Acrescenta a sugestão à resposta, ou tira se ela já estiver lá. */
 function alternarSugestao(i, chavePergunta, chaveSug) {
   const texto = t(chaveSug)
-  if (diagEscutaSugestoes[chavePergunta].substituir) {
+  const grupo = diagEscutaSugestoes[chavePergunta]
+  if (grupo.substituir) {
     escuta[i] = temSugestao(i, chaveSug) ? '' : texto
+    return
+  }
+  if (grupo.unica) {
+    // Uma opção do grupo por vez, mas o que a pessoa escreveu depois fica:
+    // "Casado(a), há 5 anos" vira "Solteiro(a), há 5 anos".
+    const doGrupo = new Set(grupo.chaves.map(k => t(k).toLowerCase()))
+    const ligada = temSugestao(i, chaveSug)
+    const resto = String(escuta[i] || '')
+      .split(/\s*,\s*/)
+      .map(p => p.trim())
+      .filter(p => p && !doGrupo.has(p.toLowerCase()))
+    escuta[i] = (ligada ? resto : [texto, ...resto]).join(', ')
     return
   }
   const partes = String(escuta[i] || '')
@@ -928,13 +979,19 @@ async function salvar() {
   try {
     const { error } = await supabase.rpc('enviar_diagnostico', {
       p_slug: slug,
-      p_dados: payload(locale.value)
+      p_dados: {
+        ...payload(locale.value),
+        pedido: pedido?.id || '',
+        pedido_token: pedido?.token || ''
+      }
     })
     if (error) throw error
     envio.salvo = true
   } catch (e) {
     if (String(e?.message).includes('formulario_indisponivel')) {
       tela.value = 'indisponivel'
+    } else if (String(e?.message).includes('ja_respondido')) {
+      tela.value = 'ja'
     }
     erroEnvio.value = true
   } finally {
@@ -1057,14 +1114,29 @@ onMounted(async () => {
   // a não ser que ele já tenha sido enviado.
   if (!envio.salvo) form.data = new Date().toISOString().slice(0, 10)
 
-  const { data, error } = await supabase.rpc('formulario_publico', {
-    p_slug: slug
-  })
+  // Com pedido, o acesso vem do pedido (vale mesmo com o link pausado) e o
+  // nome e o WhatsApp do comprador já vêm preenchidos.
+  const { data, error } = pedido
+    ? await supabase.rpc('ficha_publica', {
+        p_slug: slug,
+        p_tipo: 'visagismo',
+        p_pedido: pedido.id,
+        p_token: pedido.token
+      })
+    : await supabase.rpc('formulario_publico', { p_slug: slug })
   if (error || !data) {
     tela.value = 'indisponivel'
     return
   }
   barbeiro.value = data
+  if (data.pedido) {
+    if (!form.nome) form.nome = data.pedido.nome
+    if (!form.whatsapp) form.whatsapp = data.pedido.whatsapp
+    if (data.pedido.respondido && !envio.salvo) {
+      tela.value = 'ja'
+      return
+    }
+  }
 
   if (envio.id && TELAS_POS_ENVIO.includes(envio.tela)) {
     tela.value = envio.tela

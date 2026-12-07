@@ -8,25 +8,59 @@
  * questionário de tendência comportamental e a escolha do estilo desejado.
  */
 
-/** Etapa 1 — perguntas abertas da escuta ativa. */
+/**
+ * Etapa 1 — perguntas abertas da escuta ativa, na ordem do roteiro.
+ *
+ * A chave é o que fica gravado em cada resposta (e o banco só aceita
+ * `diag.eN`), por isso a numeração não segue a ordem da tela: as perguntas
+ * novas ganharam números novos e as antigas mantiveram os delas. Assim um
+ * diagnóstico antigo continua mostrando cada resposta na pergunta certa.
+ */
 export const diagEscuta = [
-  'diag.e1',
-  'diag.e2',
-  'diag.e3',
-  'diag.e4',
-  'diag.e5',
-  'diag.e6',
-  'diag.e7',
-  'diag.e8'
+  'diag.e9', // idade
+  'diag.e10', // estado civil e há quanto tempo
+  'diag.e11', // filhos
+  'diag.e6', // profissão
+  'diag.e1', // o que levou à consultoria
+  'diag.e2', // mensagem pela imagem
+  'diag.e3', // expectativa
+  'diag.e4', // o que incomoda
+  'diag.e5', // o que gosta
+  'diag.e7', // rotina
+  'diag.e8' // uma palavra
 ]
+
+/** Perguntas de resposta curta: campo de uma linha em vez de caixa de texto. */
+export const diagEscutaCurtas = new Set([
+  'diag.e9',
+  'diag.e10',
+  'diag.e11',
+  'diag.e6',
+  'diag.e8'
+])
 
 /**
  * Respostas de um toque para algumas perguntas da escuta: no celular, digitar
- * oito respostas cansa. O toque acrescenta o texto (ou tira, se já estiver
+ * onze respostas cansa. O toque acrescenta o texto (ou tira, se já estiver
  * lá) e a pessoa completa com as próprias palavras. Em `substituir`, a
- * pergunta pede uma palavra só, então o toque troca a resposta.
+ * pergunta pede uma palavra só, então o toque troca a resposta inteira; em
+ * `unica`, troca só a opção do grupo e mantém o resto ("Casado(a), há 5 anos").
  */
 export const diagEscutaSugestoes = {
+  'diag.e10': {
+    chaves: [
+      'diag.sE10a',
+      'diag.sE10b',
+      'diag.sE10c',
+      'diag.sE10d',
+      'diag.sE10e'
+    ],
+    unica: true
+  },
+  'diag.e11': {
+    chaves: ['diag.sE11a'],
+    unica: true
+  },
   'diag.e1': {
     chaves: ['diag.sE1a', 'diag.sE1b', 'diag.sE1c', 'diag.sE1d', 'diag.sE1e']
   },

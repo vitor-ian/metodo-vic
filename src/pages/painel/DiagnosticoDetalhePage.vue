@@ -140,6 +140,7 @@
             <DiagResumo
               :placar="diag.placar || {}"
               :escuta="escutaAlinhada"
+              :chaves="chavesEscuta"
               :estilo="diag.estilo || ''"
               :atendimento="diag.atendimento || ''"
               :reflexao="false"
@@ -450,9 +451,15 @@ const visor = reactive({ aberto: false, lista: [], indice: 0, atual: null })
 
 // A escuta é gravada com a chave de cada pergunta; aqui volta para a ordem
 // de diagEscuta, que é o que o resumo e o PDF esperam.
+// Diagnóstico de antes do roteiro atual não tem as perguntas novas: mostra
+// só as que foram gravadas, em vez de três "não respondida".
+const chavesEscuta = computed(() => {
+  const salvas = new Set((diag.value?.escuta || []).map(e => e.chave))
+  return salvas.size ? diagEscuta.filter(c => salvas.has(c)) : diagEscuta
+})
 const escutaAlinhada = computed(() => {
   const salvas = diag.value?.escuta || []
-  return diagEscuta.map(
+  return chavesEscuta.value.map(
     chave => salvas.find(e => e.chave === chave)?.resposta || ''
   )
 })
@@ -546,7 +553,7 @@ function dataHora(iso) {
 
 function voltar() {
   if (window.history.state?.back?.startsWith('/painel')) router.back()
-  else router.push('/painel')
+  else router.push('/painel/respostas')
 }
 
 async function carregar() {
@@ -757,6 +764,7 @@ async function baixarPdf() {
       total: diagQuestions.length,
       predominantes: diag.value.predominantes || [],
       escuta: escutaAlinhada.value,
+      chavesEscuta: chavesEscuta.value,
       estilo: estiloObj.value,
       atendimento: atendimentoNome.value,
       reflexao: false,
@@ -801,7 +809,7 @@ function apagar() {
         .eq('id', diag.value.id)
       if (error) throw error
       $q.notify({ type: 'positive', message: t('painel.ficha.apagado') })
-      router.replace('/painel')
+      router.replace('/painel/respostas')
     } catch {
       $q.notify({ type: 'negative', message: t('painel.ficha.erroApagar') })
     }
@@ -914,9 +922,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', teclas))
 .dd-obs {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
-  border-left: 3px solid var(--mv-hl);
-  background: var(--mv-surface);
-  border-radius: 0 10px 10px 0;
+  background: var(--mv-accent-tint);
+  border-radius: 10px;
   white-space: pre-line;
 }
 .dd-status {

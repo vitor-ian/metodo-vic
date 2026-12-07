@@ -63,6 +63,23 @@
         <template #prepend><q-icon name="search" /></template>
       </q-input>
       <q-select
+        v-model="tipo"
+        dense
+        outlined
+        emit-value
+        map-options
+        :options="opcoesTipo"
+        :label="$t('painel.lista.formulario')"
+        class="dl-sel dl-sel--wide"
+      >
+        <template #option="{ itemProps, opt }">
+          <q-item v-bind="itemProps">
+            <q-item-section avatar><q-icon :name="opt.icon" /></q-item-section>
+            <q-item-section>{{ opt.label }}</q-item-section>
+          </q-item>
+        </template>
+      </q-select>
+      <q-select
         v-model="status"
         dense
         outlined
@@ -124,6 +141,20 @@
           </div>
         </q-td>
       </template>
+      <template #body-cell-tipo="props">
+        <q-td :props="props">
+          <span
+            class="pn-chip"
+            :class="{ 'pn-chip--marca': props.row.pedido_id }"
+          >
+            <q-icon :name="formularioPorId[props.row.tipo]?.icon" size="14px" />
+            {{ nomeTipo(props.row.tipo) }}
+            <q-icon v-if="props.row.pedido_id" name="sell" size="13px">
+              <q-tooltip>{{ $t('painel.lista.doPedido') }}</q-tooltip>
+            </q-icon>
+          </span>
+        </q-td>
+      </template>
       <template #body-cell-perfil="props">
         <q-td :props="props">
           <span class="dl-perfil">{{ perfilTexto(props.row) }}</span>
@@ -131,7 +162,9 @@
       </template>
       <template #body-cell-fotos="props">
         <q-td :props="props">
+          <span v-if="!totalFotos(props.row)" class="dl-fotos">—</span>
           <span
+            v-else
             class="dl-fotos"
             :class="{ 'dl-fotos--ok': fotosOk(props.row) }"
           >
@@ -139,7 +172,7 @@
               :name="fotosOk(props.row) ? 'photo_library' : 'hide_image'"
               size="16px"
             />
-            {{ props.row.qtd_fotos }}/{{ totalAngulos }}
+            {{ props.row.qtd_fotos }}/{{ totalFotos(props.row) }}
             <template v-if="props.row.qtd_referencias">
               · {{ $t('painel.lista.ref', { n: props.row.qtd_referencias }) }}
             </template>
@@ -165,13 +198,23 @@
           </div>
           <div class="dl-item__meta">
             <span>{{ dataCurta(props.row.criado_em) }}</span>
-            <span>{{ perfilTexto(props.row) }}</span>
+            <span class="pn-chip">
+              <q-icon
+                :name="formularioPorId[props.row.tipo]?.icon"
+                size="13px"
+              />
+              {{ nomeTipo(props.row.tipo) }}
+            </span>
+            <span v-if="props.row.tipo === 'visagismo'">{{
+              perfilTexto(props.row)
+            }}</span>
             <span
+              v-if="totalFotos(props.row)"
               class="dl-fotos"
               :class="{ 'dl-fotos--ok': fotosOk(props.row) }"
             >
               <q-icon name="photo_library" size="14px" />
-              {{ props.row.qtd_fotos }}/{{ totalAngulos }}
+              {{ props.row.qtd_fotos }}/{{ totalFotos(props.row) }}
             </span>
           </div>
           <div v-if="auth.ehAdmin" class="dl-item__barb">
@@ -192,6 +235,7 @@ import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { statusList, statusPorId } from '@/data/status.js'
 import { diagAngulos, diagEstilos } from '@/data/diagnostico.js'
+import { todosFormularios, formularioPorId, tr } from '@/data/formularios.js'
 import { linkDoFormulario } from '@/config/site.js'
 
 const $q = useQuasar()
@@ -207,6 +251,7 @@ const busca = ref(String(route.query.busca || ''))
 const status = ref(String(route.query.status || 'ativos'))
 const fotos = ref(String(route.query.fotos || 'todas'))
 const barbeiro = ref(route.query.barbeiro ? String(route.query.barbeiro) : null)
+const tipo = ref(String(route.query.tipo || 'todos'))
 
 const linhas = ref([])
 const carregando = ref(false)
@@ -224,6 +269,14 @@ const opcoesStatus = computed(() => [
   { label: t('painel.lista.ativos'), value: 'ativos' },
   { label: t('painel.lista.todos'), value: 'todos' },
   ...statusList.map(s => ({ label: t(s.key), value: s.id }))
+])
+const opcoesTipo = computed(() => [
+  { label: t('painel.lista.todosForms'), value: 'todos', icon: 'select_all' },
+  ...todosFormularios.map(f => ({
+    label: tr(f.nome, locale.value),
+    value: f.id,
+    icon: f.icon
+  }))
 ])
 const opcoesFotos = computed(() => [
   { label: t('painel.lista.todas'), value: 'todas' },
@@ -277,6 +330,12 @@ const colunas = computed(() => [
     name: 'cliente',
     label: t('painel.lista.cliente'),
     field: 'nome',
+    align: 'left'
+  },
+  {
+    name: 'tipo',
+    label: t('painel.lista.formulario'),
+    field: 'tipo',
     align: 'left'
   },
   {
@@ -340,11 +399,23 @@ function nomeEstilo(id) {
 }
 
 function perfilTexto(linha) {
+  if (linha.tipo !== 'visagismo') return '—'
   return (linha.predominantes || []).join(' · ') || '—'
 }
 
+function nomeTipo(id) {
+  const f = formularioPorId[id]
+  return f ? tr(f.nome, locale.value) : id
+}
+
+/** Fotos esperadas: os seis ângulos, ou as do formulário de serviço. */
+function totalFotos(linha) {
+  if (linha.tipo === 'visagismo') return totalAngulos
+  return formularioPorId[linha.tipo]?.fotos?.length || 0
+}
+
 function fotosOk(linha) {
-  return linha.qtd_fotos >= totalAngulos
+  return linha.qtd_fotos >= totalFotos(linha)
 }
 
 /**
@@ -369,7 +440,7 @@ async function carregar(req) {
     let q = supabase
       .from('diagnosticos')
       .select(
-        'id, nome, whatsapp, criado_em, predominantes, estilo, qtd_fotos, qtd_referencias, fotos_enviadas_em, status, barbeiro_id, barbeiro:perfis(nome)',
+        'id, tipo, pedido_id, nome, whatsapp, criado_em, predominantes, estilo, qtd_fotos, qtd_referencias, fotos_enviadas_em, status, barbeiro_id, barbeiro:perfis(nome)',
         { count: 'exact' }
       )
       .order(pag.sortBy || 'criado_em', { ascending: !pag.descending })
@@ -380,6 +451,7 @@ async function carregar(req) {
     if (fotos.value === 'pendentes') q = q.is('fotos_enviadas_em', null)
     if (fotos.value === 'enviadas') q = q.not('fotos_enviadas_em', 'is', null)
     if (barbeiro.value) q = q.eq('barbeiro_id', barbeiro.value)
+    if (tipo.value !== 'todos') q = q.eq('tipo', tipo.value)
     const termo = limparBusca(busca.value)
     if (termo) q = q.or(`nome.ilike.%${termo}%,whatsapp.ilike.%${termo}%`)
 
@@ -402,7 +474,10 @@ async function carregarResumo() {
 }
 
 function abrir(linha) {
-  router.push({ name: 'diagnostico', params: { id: linha.id } })
+  router.push({
+    name: linha.tipo === 'visagismo' ? 'diagnostico' : 'ficha',
+    params: { id: linha.id }
+  })
 }
 
 async function copiarLink() {
@@ -410,9 +485,10 @@ async function copiarLink() {
   $q.notify({ type: 'positive', message: t('painel.lista.linkCopiado') })
 }
 
-watch([busca, status, fotos, barbeiro], () => {
+watch([busca, status, fotos, barbeiro, tipo], () => {
   router.replace({
     query: {
+      ...(tipo.value !== 'todos' ? { tipo: tipo.value } : {}),
       ...(busca.value ? { busca: busca.value } : {}),
       ...(status.value !== 'ativos' ? { status: status.value } : {}),
       ...(fotos.value !== 'todas' ? { fotos: fotos.value } : {}),

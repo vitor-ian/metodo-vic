@@ -22,7 +22,7 @@
     <q-drawer
       v-model="menu"
       show-if-above
-      :width="248"
+      :width="264"
       :breakpoint="1023"
       class="pn-side"
     >
@@ -36,25 +36,39 @@
         </router-link>
 
         <nav class="pn-side__nav" :aria-label="$t('painel.menu.nav')">
-          <router-link
-            v-for="item in itens"
-            :key="item.to"
-            :to="item.to"
-            class="pn-side__link"
-            :class="{ 'pn-side__link--on': ativoNoMenu(item) }"
-          >
-            <q-icon :name="item.icon" size="20px" />
-            <span>{{ $t(item.label) }}</span>
-            <span v-if="item.badge" class="pn-side__badge">{{
-              item.badge
-            }}</span>
-          </router-link>
+          <div v-for="grupo in grupos" :key="grupo.id" class="pn-side__grupo">
+            <p v-if="grupo.label" class="pn-side__grupo-t">
+              {{ $t(grupo.label) }}
+            </p>
+            <router-link
+              v-for="item in grupo.itens"
+              :key="item.to"
+              :to="item.to"
+              class="pn-side__link"
+              :class="{ 'pn-side__link--on': ativoNoMenu(item) }"
+              :aria-current="ativoNoMenu(item) ? 'page' : undefined"
+            >
+              <q-icon :name="item.icon" size="20px" />
+              <span>{{ $t(item.label) }}</span>
+              <span v-if="item.badge" class="pn-side__badge">{{
+                item.badge
+              }}</span>
+              <span
+                v-else-if="item.alerta"
+                class="pn-side__ponto"
+                :title="$t(item.alerta)"
+              />
+            </router-link>
+          </div>
         </nav>
 
         <div class="pn-side__foot">
           <LanguageSwitcher class="pn-side__lang" />
-          <div class="pn-side__user">
-            <span class="pn-side__avatar">{{ iniciais }}</span>
+          <router-link to="/painel/perfil" class="pn-side__user">
+            <span class="pn-side__avatar">
+              <img v-if="foto" :src="foto" alt="" />
+              <template v-else>{{ iniciais }}</template>
+            </span>
             <span class="pn-side__who">
               <strong>{{ auth.perfil?.nome || auth.perfil?.email }}</strong>
               <em>{{
@@ -63,7 +77,8 @@
                   : $t('painel.menu.papelBarbeiro')
               }}</em>
             </span>
-          </div>
+            <q-icon name="chevron_right" size="18px" class="pn-side__seta" />
+          </router-link>
           <q-btn
             flat
             no-caps
@@ -109,6 +124,7 @@ import { useI18n } from 'vue-i18n'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
 import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
+import { urlDaFoto } from '@/composables/usePagina.js'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -118,38 +134,75 @@ const { t, locale } = useI18n()
 const menu = ref(false)
 const pendentes = ref(0)
 
-const itens = computed(() => [
+const foto = computed(() => urlDaFoto(auth.perfil?.pagina?.foto))
+
+/** Menu por tarefa: acompanhar, vender e configurar. */
+const grupos = computed(() => [
   {
-    to: '/painel',
-    label: 'painel.menu.diagnosticos',
-    icon: 'assignment_ind'
+    id: 'acompanhar',
+    itens: [
+      {
+        to: '/painel',
+        label: 'painel.menu.dashboard',
+        icon: 'space_dashboard'
+      },
+      {
+        to: '/painel/respostas',
+        label: 'painel.menu.respostas',
+        icon: 'assignment_ind',
+        prefixos: [
+          '/painel/respostas',
+          '/painel/diagnosticos',
+          '/painel/fichas'
+        ]
+      },
+      {
+        to: '/painel/avaliacoes',
+        label: 'painel.menu.avaliacoes',
+        icon: 'star_rate'
+      }
+    ]
   },
   {
-    to: '/painel/avaliacoes',
-    label: 'painel.menu.avaliacoes',
-    icon: 'star_rate'
+    id: 'vender',
+    label: 'painel.menu.grupoVender',
+    itens: [
+      {
+        to: '/painel/pagina',
+        label: 'painel.menu.pagina',
+        icon: 'storefront',
+        alerta: auth.perfil?.pagina_ativa ? '' : 'painel.menu.paginaOff'
+      },
+      { to: '/painel/vendas', label: 'painel.menu.vendas', icon: 'payments' }
+    ]
   },
-  { to: '/painel/formulario', label: 'painel.menu.formulario', icon: 'link' },
-  ...(auth.ehAdmin
-    ? [
-        {
-          to: '/painel/barbeiros',
-          label: 'painel.menu.barbeiros',
-          icon: 'groups',
-          badge: pendentes.value || ''
-        }
-      ]
-    : [])
+  {
+    id: 'configurar',
+    label: 'painel.menu.grupoConfigurar',
+    itens: [
+      {
+        to: '/painel/formularios',
+        label: 'painel.menu.formularios',
+        icon: 'dynamic_form'
+      },
+      ...(auth.ehAdmin
+        ? [
+            {
+              to: '/painel/barbeiros',
+              label: 'painel.menu.barbeiros',
+              icon: 'groups',
+              badge: pendentes.value || ''
+            }
+          ]
+        : [])
+    ]
+  }
 ])
 
-/** "Diagnósticos" também fica aceso dentro da ficha de um diagnóstico. */
 function ativoNoMenu(item) {
-  if (item.to === '/painel') {
-    return (
-      route.path === '/painel' || route.path.startsWith('/painel/diagnosticos')
-    )
-  }
-  return route.path.startsWith(item.to)
+  if (item.to === '/painel') return route.path === '/painel'
+  const prefixos = item.prefixos || [item.to]
+  return prefixos.some(p => route.path.startsWith(p))
 }
 
 const iniciais = computed(() => {
@@ -182,7 +235,7 @@ onMounted(async () => {
 
 <style scoped>
 .pn {
-  background: var(--mv-bg-alt);
+  background: var(--pn-bg);
 }
 .pn-top {
   background: #0a0a0a;
@@ -198,57 +251,82 @@ onMounted(async () => {
   flex-direction: column;
   min-height: 100%;
   background: #0a0a0a;
-  padding: 1.5rem 1rem 1rem;
+  padding: 1.6rem 0.9rem 1rem;
   color: #fff;
 }
 .pn-side__brand {
   display: block;
-  padding: 0 0.6rem 1.75rem;
+  padding: 0 0.7rem 1.9rem;
 }
 .pn-side__brand img {
-  height: 44px;
+  height: 42px;
   width: auto;
 }
 .pn-side__nav {
   display: grid;
-  gap: 0.25rem;
+  gap: 1.35rem;
+}
+.pn-side__grupo {
+  display: grid;
+  gap: 0.15rem;
+}
+.pn-side__grupo-t {
+  margin: 0 0 0.35rem;
+  padding-inline: 0.8rem;
+  font-family: var(--font-heavy);
+  font-weight: 650;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.5);
 }
 .pn-side__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 0.8rem;
+  padding: 0.62rem 0.8rem;
   border-radius: 10px;
-  color: rgba(255, 255, 255, 0.66);
+  color: rgba(255, 255, 255, 0.68);
   font-family: var(--font-heavy);
   font-weight: 600;
   font-size: 0.92rem;
   text-decoration: none;
   transition:
-    background 0.18s,
-    color 0.18s;
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
 }
 .pn-side__link:hover {
   background: rgba(255, 255, 255, 0.06);
   color: #fff;
 }
+.pn-side__link:focus-visible {
+  outline: 2px solid var(--mv-green-bright);
+  outline-offset: 1px;
+}
 .pn-side__link--on {
-  background: var(--mv-green);
+  background: rgba(255, 255, 255, 0.1);
   color: #fff;
 }
-.pn-side__link--on:hover {
-  background: var(--mv-green-bright);
+.pn-side__link--on .q-icon {
+  color: var(--mv-green-bright);
 }
 .pn-side__badge {
   margin-left: auto;
   min-width: 20px;
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
-  background: #fff;
-  color: var(--mv-green-deep);
+  background: var(--mv-green);
+  color: #fff;
   font-size: 0.7rem;
   font-weight: 800;
   text-align: center;
+}
+.pn-side__ponto {
+  margin-left: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f5a524;
+  box-shadow: 0 0 0 3px rgba(245, 165, 36, 0.2);
 }
 .pn-side__foot {
   margin-top: auto;
@@ -265,59 +343,91 @@ onMounted(async () => {
   align-items: center;
   gap: 0.65rem;
   min-width: 0;
+  padding: 0.45rem;
+  margin-inline: -0.45rem;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.2s var(--ease-out);
+}
+.pn-side__user:hover,
+.pn-side__user.router-link-active {
+  background: rgba(255, 255, 255, 0.07);
 }
 .pn-side__avatar {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.1);
   font-family: var(--font-heavy);
   font-weight: 800;
   font-size: 0.8rem;
 }
+.pn-side__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .pn-side__who {
   min-width: 0;
   display: grid;
+  flex: 1;
 }
 .pn-side__who strong {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pn-side__who em {
   font-style: normal;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+.pn-side__seta {
+  color: rgba(255, 255, 255, 0.4);
 }
 .pn-side__sair {
   justify-self: start;
-  color: rgba(255, 255, 255, 0.66);
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 600;
 }
-.pn-pendente {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  max-width: 1280px;
-  margin: 1rem auto 0;
-  padding: 0.85rem 1rem;
-  margin-inline: clamp(1rem, 3vw, 2.5rem);
-  border-radius: 12px;
-  background: #fff4e0;
-  color: #6b4100;
-  font-size: 0.9rem;
-  line-height: 1.45;
+.pn-side__sair:hover {
+  color: #fff;
 }
 .pn-aviso {
   display: flex;
   gap: 1rem;
   align-items: flex-start;
+  color: var(--mv-muted);
+}
+.pn-aviso strong {
+  color: var(--mv-ink);
 }
 .pn-aviso p {
   margin: 0.25rem 0 0;
-  color: var(--mv-muted);
+}
+.pn-pendente {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.8rem clamp(1rem, 3vw, 2.5rem);
+  background: var(--warn-tint);
+  color: var(--warn);
+  font-size: 0.9rem;
+}
+.pn-pendente strong {
+  margin-right: 0.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pn-side__link,
+  .pn-side__user {
+    transition: none;
+  }
 }
 </style>

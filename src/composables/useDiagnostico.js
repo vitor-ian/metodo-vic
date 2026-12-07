@@ -75,6 +75,13 @@ export function useDiagnostico(t, slug) {
         salvo.escuta.length === escuta.length
       ) {
         salvo.escuta.forEach((v, i) => (escuta[i] = v))
+      } else if (Array.isArray(salvo.escuta) && salvo.escuta.length === 8) {
+        // Rascunho do roteiro antigo (8 perguntas, diag.e1..e8 em ordem):
+        // cada resposta vai para o lugar da mesma pergunta no roteiro atual.
+        salvo.escuta.forEach((v, i) => {
+          const pos = diagEscuta.indexOf(`diag.e${i + 1}`)
+          if (pos >= 0) escuta[pos] = v
+        })
       }
       if (
         Array.isArray(salvo.respostas) &&

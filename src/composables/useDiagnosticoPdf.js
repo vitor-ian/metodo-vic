@@ -165,7 +165,8 @@ export function useDiagnosticoPdf(t) {
    * @param {object} dados.placar          { D, I, S, C }
    * @param {number} dados.total           perguntas do questionário
    * @param {string[]} dados.predominantes letras
-   * @param {string[]} dados.escuta        na ordem de diagEscuta
+   * @param {string[]} dados.escuta        na ordem de chavesEscuta
+   * @param {string[]} [dados.chavesEscuta] padrão: diagEscuta
    * @param {object} [dados.estilo]        item de diagEstilos
    * @param {string} [dados.atendimento]   nome já traduzido
    * @param {boolean} [dados.reflexao]     perguntas de reflexão (cliente)
@@ -435,7 +436,8 @@ export function useDiagnosticoPdf(t) {
     function escuta() {
       secao(t('diag.resListen'), { minimo: 24 })
       const recuo = 9
-      diagEscuta.forEach((chave, i) => {
+      const chaves = dados.chavesEscuta || diagEscuta
+      chaves.forEach((chave, i) => {
         const pergunta = quebrar(t(chave), 9.5, LARG - recuo, 'bold')
         const resposta = String(dados.escuta?.[i] || '').trim()
         const respLinhas = quebrar(
@@ -463,7 +465,7 @@ export function useDiagnosticoPdf(t) {
           largura: LARG - recuo
         })
         y += 3
-        if (i < diagEscuta.length - 1) {
+        if (i < chaves.length - 1) {
           doc.setDrawColor(...LINHA)
           doc.setLineWidth(0.2)
           doc.line(M + recuo, y, M + LARG, y)

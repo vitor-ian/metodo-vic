@@ -26,3 +26,39 @@ export function linkDaAvaliacao(slug, diagnosticoId = '') {
   const base = `${SITE_URL}/avaliacao/${slug}`
   return diagnosticoId ? `${base}?d=${diagnosticoId}` : base
 }
+
+/** Bucket público da foto da página do barbeiro. */
+export const BUCKET_VITRINE = 'vitrine'
+
+/** A página do barbeiro, com os planos: /<slug> */
+export function linkDaPagina(slug) {
+  return `${SITE_URL}/${slug}`
+}
+
+/**
+ * Link de um formulário. O diagnóstico visagista mantém o endereço de sempre;
+ * os de serviço ficam em /<slug>/<tipo>. Com pedido, o link abre o
+ * formulário do plano comprado (mesmo com o link público fechado).
+ */
+export function linkDaFicha(slug, tipo, pedido = null) {
+  const base =
+    tipo === 'visagismo'
+      ? `${SITE_URL}/diagnostico/${slug}`
+      : `${SITE_URL}/${slug}/${tipo}`
+  if (!pedido?.id) return base
+  return `${base}?p=${pedido.id}&t=${pedido.token}`
+}
+
+/** A página do pedido: resumo da compra e os formulários do plano. */
+export function linkDoPedido(id, token) {
+  return `${SITE_URL}/pedido/${id}?t=${token}`
+}
+
+/** Valor em centavos → "R$ 1.234,56" (no idioma da tela). */
+export function moeda(centavos, locale = 'pt-BR') {
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'BRL',
+    minimumFractionDigits: centavos % 100 ? 2 : 0
+  }).format((Number(centavos) || 0) / 100)
+}

@@ -26,26 +26,27 @@ function vazio() {
 
 /**
  * @param {() => { id: string, token: string } | null} envio
- * @param {{ painel?: boolean }} opcoes  no painel o token vai nulo (o RLS do
- *   barbeiro autoriza) e as URLs são assinadas
+ * @param {{ painel?: boolean, chaves?: string[] }} opcoes  no painel o token
+ *   vai nulo (o RLS do barbeiro autoriza) e as URLs são assinadas. `chaves`
+ *   troca os seis ângulos do diagnóstico pelas fotos de um formulário de
+ *   serviço (`foto-rosto`, `foto-pulso`...).
  */
-export function useFotos(envio, { painel = false } = {}) {
+export function useFotos(envio, { painel = false, chaves = null } = {}) {
+  const lista = chaves || diagAngulos.map(a => a.id)
   // chave do ângulo -> { caminho, url, estado }
-  const angulos = reactive(
-    Object.fromEntries(diagAngulos.map(a => [a.id, vazio()]))
-  )
+  const angulos = reactive(Object.fromEntries(lista.map(id => [id, vazio()])))
   // [{ chave, caminho, url, estado }]
   const referencias = ref([])
   const carregando = ref(false)
   const previas = []
 
   const enviadas = computed(
-    () => diagAngulos.filter(a => angulos[a.id].estado === 'ok').length
+    () => lista.filter(id => angulos[id].estado === 'ok').length
   )
-  const completas = computed(() => enviadas.value === diagAngulos.length)
+  const completas = computed(() => enviadas.value === lista.length)
   const ocupado = computed(
     () =>
-      diagAngulos.some(a => angulos[a.id].estado === 'enviando') ||
+      lista.some(id => angulos[id].estado === 'enviando') ||
       referencias.value.some(r => r.estado === 'enviando')
   )
   const refsProntas = computed(() =>

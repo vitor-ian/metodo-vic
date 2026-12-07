@@ -105,7 +105,7 @@ body {
 .mv-display {
   font-family: var(--font-display);
   font-weight: 400;
-  line-height: 0.98;
+  line-height: 1.04;
   letter-spacing: -0.01em;
   text-transform: uppercase;
   text-wrap: balance;
@@ -263,10 +263,32 @@ body {
 }
 
 // ---------- Painel ----------
-// O painel é uma ferramenta de trabalho: fundo claro, superfícies discretas,
-// o vinho só onde há ação ou estado.
+// O painel é uma ferramenta de trabalho com cara de ateliê: chão neutro,
+// folhas brancas, tipografia forte e o vinho só onde há ação ou estado.
+:root {
+  --pn-bg: #f3f2f2;
+  --pn-sheet: #ffffff;
+  --pn-ink-soft: #2a2d31;
+  --pn-radius: 16px;
+  --pn-radius-sm: 10px;
+  --pn-shadow:
+    0 1px 2px rgba(11, 12, 14, 0.04), 0 8px 24px -16px rgba(11, 12, 14, 0.12);
+  --pn-shadow-hover:
+    0 1px 2px rgba(11, 12, 14, 0.05), 0 18px 40px -20px rgba(11, 12, 14, 0.25);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  // Estados: sempre com rótulo junto, nunca só a cor.
+  --ok: #17703b;
+  --ok-tint: #e6f4ea;
+  --warn: #8a5300;
+  --warn-tint: #fff2dc;
+  --info: #1f4fa8;
+  --info-tint: #e8effd;
+  --bad: #b3261e;
+  --bad-tint: #fdeceb;
+}
+
 .pn-page {
-  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 3vw, 2.5rem) 3rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3.2vw, 2.75rem) 4rem;
   max-width: 1280px;
   margin-inline: auto;
 }
@@ -275,28 +297,34 @@ body {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 1rem 1.5rem;
+  margin-bottom: clamp(1.25rem, 2.6vw, 2rem);
 }
 .pn-title {
-  margin: 0.25rem 0 0;
+  margin: 0.2rem 0 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
-  line-height: 1;
+  font-size: clamp(1.9rem, 4vw, 2.9rem);
+  line-height: 1.04;
+  letter-spacing: 0;
   text-transform: uppercase;
+  text-wrap: balance;
   color: var(--mv-ink);
 }
 .pn-sub {
-  margin: 0.4rem 0 0;
+  margin: 0.55rem 0 0;
   color: var(--mv-muted);
   font-size: 0.95rem;
+  line-height: 1.55;
+  max-width: 62ch;
+  text-wrap: pretty;
 }
 .pn-card {
-  background: var(--mv-bg);
+  background: var(--pn-sheet);
   border: 1px solid var(--mv-line);
-  border-radius: 14px;
-  padding: clamp(1rem, 2.4vw, 1.5rem);
+  border-radius: var(--pn-radius);
+  padding: clamp(1.1rem, 2.4vw, 1.6rem);
+  box-shadow: var(--pn-shadow);
 }
 .pn-card + .pn-card {
   margin-top: 1rem;
@@ -304,15 +332,177 @@ body {
 .pn-card__title {
   margin: 0 0 1rem;
   font-family: var(--font-heavy);
-  font-weight: 700;
-  font-size: 1.05rem;
+  font-weight: 750;
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
   color: var(--mv-ink);
+}
+.pn-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.pn-card__head .pn-card__title {
+  margin: 0;
 }
 .pn-btn {
   font-family: var(--font-heavy);
   font-weight: 700;
   letter-spacing: 0.01em;
-  border-radius: 10px;
+  border-radius: var(--pn-radius-sm);
+}
+.pn-btn.q-btn--outline::before {
+  border-color: var(--mv-line-strong);
+}
+.pn-btn.q-btn--outline:hover::before {
+  border-color: currentColor;
+}
+
+// Número grande do painel (dashboard, vendas): Anton, sem enfeite.
+.pn-num {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mv-ink);
+}
+.pn-rotulo {
+  font-family: var(--font-heavy);
+  font-weight: 650;
+  font-size: 0.8rem;
+  color: var(--mv-muted);
+}
+// Variação contra o período anterior: seta + texto, nunca só a cor.
+.pn-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.75rem;
+  color: var(--mv-muted);
+}
+.pn-delta--sobe {
+  color: var(--ok);
+}
+.pn-delta--desce {
+  color: var(--bad);
+}
+
+// Chip neutro (tipo de formulário, plano, método de pagamento).
+.pn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: var(--mv-surface-2);
+  color: var(--pn-ink-soft);
+  font-family: var(--font-heavy);
+  font-weight: 650;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.pn-chip--marca {
+  background: var(--mv-accent-tint);
+  color: var(--mv-green-deep);
+}
+
+// Estado vazio: diz o que falta e o que fazer.
+.pn-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: clamp(1.5rem, 5vw, 3rem) 1rem;
+  text-align: center;
+  color: var(--mv-muted);
+}
+.pn-vazio .q-icon {
+  color: var(--mv-faint);
+}
+.pn-vazio strong {
+  font-family: var(--font-heavy);
+  color: var(--mv-ink);
+  font-size: 1.02rem;
+}
+.pn-vazio p {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 0.92rem;
+}
+
+// Abas de página (segmentado).
+.pn-abas {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  background: #e8e6e6;
+}
+.pn-abas button {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--mv-muted);
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.88rem;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+.pn-abas button:hover {
+  color: var(--mv-ink);
+}
+.pn-abas button[aria-selected='true'] {
+  background: #fff;
+  color: var(--mv-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.pn-abas button:focus-visible {
+  outline: 2px solid var(--mv-hl);
+  outline-offset: 2px;
+}
+
+// Entrada suave das folhas do painel. O conteúdo já está visível; a animação
+// só acompanha.
+@keyframes pn-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.pn-entra > * {
+  animation: pn-entra 0.5s var(--ease-out) both;
+}
+.pn-entra > *:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.pn-entra > *:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.pn-entra > *:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.pn-entra > *:nth-child(n + 5) {
+  animation-delay: 0.16s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pn-entra > * {
+    animation: none;
+  }
+  .pn-abas button {
+    transition: none;
+  }
 }
 
 // Selo de status do diagnóstico.
@@ -343,16 +533,33 @@ body {
   color: var(--mv-green-deep);
 }
 .pn-status--em_contato {
-  background: #fff4e0;
-  color: #9a5b00;
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 .pn-status--agendado {
-  background: #e7f0ff;
-  color: #1f4fa8;
+  background: var(--info-tint);
+  color: var(--info);
 }
-.pn-status--concluido {
-  background: #e6f6ec;
-  color: #17703b;
+.pn-status--concluido,
+.pn-status--pago {
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+.pn-status--cancelado,
+.pn-status--reembolsado {
+  background: var(--bad-tint);
+  color: var(--bad);
+}
+
+// Tabelas do Quasar no painel.
+.pn-page .q-table__container {
+  border-radius: var(--pn-radius);
+}
+.pn-page .q-table th {
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.74rem;
+  color: var(--mv-muted);
 }
 
 // Campos do Quasar com o acento da marca.
