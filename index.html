@@ -16,11 +16,12 @@
       name="viewport"
       content="width=device-width, initial-scale=1<% if (ctx.mode.cordova || ctx.mode.capacitor) { %>, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover<% } %>"
     />
-    <!-- Supabase: API e storage (https) e realtime do auth (wss). As fotos
+    <!-- Supabase: API e storage (https) e realtime do auth (wss). Cloudflare
+         Web Analytics: script beacon (static.) e envio de métricas. As fotos
          aparecem por link assinado do storage, ou como blob: na prévia local. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co<% if (ctx.dev) { %> ws://localhost:*<% } %>; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cloudflareinsights.com<% if (ctx.dev) { %> ws://localhost:*<% } %>; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
 
     <link rel="icon" type="image/png" href="/icon.png" />
