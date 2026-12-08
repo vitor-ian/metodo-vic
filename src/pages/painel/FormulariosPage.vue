@@ -127,6 +127,15 @@
                   <q-icon name="sell" size="14px" />
                   {{ f.emPlanos.join(', ') }}
                 </span>
+                <router-link
+                  v-if="ebookDoFormulario(f.id)"
+                  :to="linkDoEbook(ebookDoFormulario(f.id))"
+                  class="fs__guia"
+                  :title="$t('painel.con.lerGuia')"
+                >
+                  <q-icon name="menu_book" size="14px" />
+                  {{ $t('painel.con.lerGuia') }}
+                </router-link>
               </p>
             </div>
 
@@ -303,6 +312,7 @@ import { diagAtendimento } from '@/data/diagnostico.js'
 import { todosFormularios, perguntasDe, tr } from '@/data/formularios.js'
 import { SITE_URL, linkDaFicha } from '@/config/site.js'
 import { mensagemDeErro } from '@/utils/erros.js'
+import { ebookDoFormulario, linkDoEbook } from '@/data/conhecimento/index.js'
 
 const $q = useQuasar()
 const { t, locale } = useI18n()
@@ -648,6 +658,20 @@ onMounted(async () => {
   align-items: center;
   gap: 0.25rem;
   color: var(--mv-green-deep);
+}
+.fs__guia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  color: var(--mv-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--mv-line-strong);
+  text-underline-offset: 3px;
+}
+.fs__guia:hover {
+  text-decoration-color: currentColor;
 }
 .fs__acoes {
   display: flex;

@@ -84,7 +84,17 @@
             </div>
 
             <div v-for="bloco in blocos" :key="bloco.id" class="fd-bloco">
-              <h3 class="fd-bloco__titulo">{{ bloco.titulo }}</h3>
+              <div class="fd-bloco__cab">
+                <h3 class="fd-bloco__titulo">{{ bloco.titulo }}</h3>
+                <router-link
+                  v-if="bloco.capitulo"
+                  :to="linkDoEbook(guia, bloco.capitulo)"
+                  class="fd-bloco__guia"
+                >
+                  <q-icon name="menu_book" size="15px" />
+                  {{ $t('painel.con.comoLer') }}
+                </router-link>
+              </div>
               <dl class="fd-resp">
                 <template v-for="item in bloco.itens" :key="item.id">
                   <dt>{{ item.pergunta }}</dt>
@@ -137,6 +147,8 @@
         </div>
 
         <aside class="fd-side">
+          <GuiaFormulario :tipo="ficha.tipo" />
+
           <section class="pn-card">
             <h2 class="pn-card__title">{{ $t('painel.ficha.atendimento') }}</h2>
             <div class="fd-status">
@@ -310,6 +322,12 @@ import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { useFotos } from '@/composables/useFotos.js'
 import { textoDaResposta, opcoesDe } from '@/composables/useFicha.js'
+import GuiaFormulario from '@/components/conhecimento/GuiaFormulario.vue'
+import {
+  ebookDoFormulario,
+  linkDoEbook,
+  capituloDaEtapa
+} from '@/data/conhecimento/index.js'
 import {
   pastaDo,
   listarPasta,
@@ -383,6 +401,7 @@ const blocos = computed(() => {
   const lista = (form.value?.etapas || []).map((e, i) => ({
     id: `etapa-${i}`,
     titulo: tr(e.titulo, locale.value),
+    capitulo: capituloDaEtapa(ficha.value.tipo, i),
     itens: e.perguntas.map(p => {
       usadas.add(p.id)
       return linha(p, salvas.get(p.id))
@@ -398,6 +417,9 @@ const blocos = computed(() => {
   }
   return lista
 })
+
+/** E-book que explica este formulário (área de conhecimento). */
+const guia = computed(() => ebookDoFormulario(ficha.value?.tipo))
 
 const totalPerguntas = computed(() =>
   blocos.value.reduce((n, b) => n + b.itens.length, 0)
@@ -684,8 +706,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', teclas))
   padding-top: 1.25rem;
   border-top: 1px solid var(--mv-line);
 }
+.fd-bloco__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.85rem;
+}
+.fd-bloco__guia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--mv-green-deep);
+  text-decoration: none;
+}
+.fd-bloco__guia:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .fd-bloco__titulo {
-  margin: 0 0 0.85rem;
+  margin: 0;
   font-family: var(--font-heavy);
   font-size: 0.95rem;
   font-weight: 700;

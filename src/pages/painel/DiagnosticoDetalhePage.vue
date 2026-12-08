@@ -76,6 +76,13 @@
               <h2 class="pn-card__title">{{
                 $t('painel.ficha.fotosTitulo')
               }}</h2>
+              <router-link
+                :to="linkDoEbook(guia, guia.secoes.fotos)"
+                class="dd-guia"
+              >
+                <q-icon name="menu_book" size="15px" />
+                {{ $t('painel.con.comoLer') }}
+              </router-link>
               <span
                 class="dd-cont"
                 :class="{ 'dd-cont--ok': fotos.completas.value }"
@@ -136,7 +143,18 @@
           </section>
 
           <section class="pn-card">
-            <h2 class="pn-card__title">{{ $t('painel.ficha.diagnostico') }}</h2>
+            <div class="dd-sec-head">
+              <h2 class="pn-card__title">
+                {{ $t('painel.ficha.diagnostico') }}
+              </h2>
+              <router-link
+                :to="linkDoEbook(guia, guia.secoes.diagnostico)"
+                class="dd-guia"
+              >
+                <q-icon name="menu_book" size="15px" />
+                {{ $t('painel.con.comoLer') }}
+              </router-link>
+            </div>
             <DiagResumo
               :placar="diag.placar || {}"
               :escuta="escutaAlinhada"
@@ -146,10 +164,15 @@
               :reflexao="false"
             />
           </section>
+
+          <!-- Produtos de beleza indicados pela escuta e pelo estilo -->
+          <IndicacoesCard :ficha="diag" @salvo="v => (diag.indicacoes = v)" />
         </div>
 
         <!-- ============ Lateral ============ -->
         <aside class="dd-side">
+          <GuiaFormulario tipo="visagismo" />
+
           <section class="pn-card">
             <h2 class="pn-card__title">{{ $t('painel.ficha.atendimento') }}</h2>
             <div class="dd-status">
@@ -428,6 +451,12 @@ import {
 } from '@/data/diagnostico.js'
 import { linkWhatsapp } from '@/utils/whatsapp.js'
 import { linkDaAvaliacao } from '@/config/site.js'
+import GuiaFormulario from '@/components/conhecimento/GuiaFormulario.vue'
+import IndicacoesCard from '@/components/IndicacoesCard.vue'
+import { ebookDoFormulario, linkDoEbook } from '@/data/conhecimento/index.js'
+
+/** Guia do diagnóstico na área de conhecimento. */
+const guia = ebookDoFormulario('visagismo')
 
 const $q = useQuasar()
 const { t, locale } = useI18n()
@@ -893,6 +922,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', teclas))
   justify-content: space-between;
   align-items: baseline;
   gap: 1rem;
+}
+.dd-sec-head .pn-card__title {
+  flex: 1;
+}
+.dd-guia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.78rem;
+  color: var(--mv-green-deep);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.dd-guia:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .dd-cont {
   font-family: var(--font-heavy);

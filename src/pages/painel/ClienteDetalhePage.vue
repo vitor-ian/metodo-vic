@@ -117,6 +117,12 @@
                     }}</span>
                     {{ i.nome }}
                   </span>
+                  <span
+                    v-if="formatarPreco(i.preco, locale)"
+                    class="cd__ind-preco"
+                  >
+                    {{ formatarPreco(i.preco, locale) }}
+                  </span>
                 </li>
               </ol>
               <router-link :to="bloco.rota" class="cd__ind-editar">
@@ -191,7 +197,12 @@ import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { carregarBase, agruparClientes } from '@/composables/useClientes.js'
 import { formularioPorId, tr } from '@/data/formularios.js'
-import { categoriaPorId } from '@/data/catalogo.js'
+import {
+  CATEGORIAS,
+  CATEGORIAS_DO_FORM,
+  categoriaPorId,
+  formatarPreco
+} from '@/data/catalogo.js'
 import { diagPerfis, diagEstilos } from '@/data/diagnostico.js'
 import { moeda } from '@/config/site.js'
 import { linkWhatsapp, telefoneLegivel } from '@/utils/whatsapp.js'
@@ -235,7 +246,7 @@ const perfilTexto = computed(() => {
   return partes.join(' · ')
 })
 
-/** Indicações gravadas nas fichas de acessórios e perfumes. */
+/** Indicações gravadas nas fichas (beleza, roupas, acessórios, perfumes...). */
 const indicacoes = computed(() => {
   const blocos = []
   const vistos = new Set()
@@ -254,7 +265,8 @@ const indicacoes = computed(() => {
       })
     }
   }
-  return blocos
+  const ordem = CATEGORIAS.map(c => c.id)
+  return blocos.sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id))
 })
 
 function voltar() {
@@ -274,7 +286,7 @@ async function carregar() {
     )
     cliente.value = achado || null
     const ids = (achado?.fichas || [])
-      .filter(f => f.tipo === 'acessorios' || f.tipo === 'perfumes')
+      .filter(f => CATEGORIAS_DO_FORM[f.tipo || 'visagismo'])
       .map(f => f.id)
     if (ids.length) {
       const { data } = await supabase
@@ -282,7 +294,10 @@ async function carregar() {
         .select('id, tipo, indicacoes, criado_em')
         .in('id', ids)
         .order('criado_em', { ascending: false })
-      completas.value = data || []
+      completas.value = (data || []).map(d => ({
+        ...d,
+        tipo: d.tipo || 'visagismo'
+      }))
     }
   } catch {
     cliente.value = null
@@ -460,6 +475,14 @@ a.cd__linha:focus-visible {
 .cd__ind-n {
   font-family: var(--font-display);
   color: var(--mv-faint);
+}
+.cd__ind-preco {
+  margin-left: auto;
+  padding-left: 0.5rem;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--mv-muted);
+  white-space: nowrap;
 }
 .cd__ind-marca {
   font-family: var(--font-heavy);

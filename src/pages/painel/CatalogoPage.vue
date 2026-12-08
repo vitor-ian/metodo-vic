@@ -17,7 +17,7 @@
     </header>
 
     <div class="ct__barra">
-      <div class="pn-abas" role="tablist">
+      <div class="pn-abas ct__abas" role="tablist">
         <button
           v-for="c in CATEGORIAS"
           :key="c.id"
@@ -42,7 +42,7 @@
         <template #prepend><q-icon name="search" /></template>
       </q-input>
       <q-select
-        v-if="categoria === 'acessorio'"
+        v-if="opcoesTipo.length"
         v-model="tipo"
         dense
         outlined
@@ -114,6 +114,13 @@
               >{{ rotuloTipo(item.tipo, locale) }} ·
             </template>
             {{ rotuloFaixa(item.faixa, locale) }}
+          </span>
+          <span
+            v-if="formatarPreco(item.preco_centavos, locale)"
+            class="ct__preco"
+          >
+            {{ formatarPreco(item.preco_centavos, locale) }}
+            <small>{{ $t('painel.ind.precoMedio') }}</small>
           </span>
           <span class="ct__tags">
             <span v-for="tg in item.tags.slice(0, 4)" :key="tg">{{
@@ -198,13 +205,13 @@
                 </button>
               </div>
               <q-select
-                v-if="edicao.categoria === 'acessorio'"
+                v-if="opcoesTipoEdicao.length"
                 v-model="edicao.tipo"
                 outlined
                 dense
                 emit-value
                 map-options
-                :options="opcoesTipo"
+                :options="opcoesTipoEdicao"
                 :label="$t('painel.ind.tipo')"
                 :rules="[v => !!v || $t('painel.cat.obrigatorio')]"
               />
@@ -225,15 +232,29 @@
                   :rules="[v => !!v?.trim() || $t('painel.cat.obrigatorio')]"
                 />
               </div>
-              <q-select
-                v-model="edicao.faixa"
-                outlined
-                dense
-                emit-value
-                map-options
-                :options="opcoesFaixa"
-                :label="$t('painel.cat.faixa')"
-              />
+              <div class="ct-dlg__linha">
+                <q-select
+                  v-model="edicao.faixa"
+                  outlined
+                  dense
+                  emit-value
+                  map-options
+                  :options="opcoesFaixa"
+                  :label="$t('painel.cat.faixa')"
+                />
+                <q-input
+                  v-model="edicao.preco"
+                  outlined
+                  dense
+                  inputmode="decimal"
+                  prefix="R$"
+                  :label="$t('painel.cat.preco')"
+                  :hint="$t('painel.cat.precoDica')"
+                  :rules="[
+                    v => !v || precoValido(v) || $t('painel.cat.precoInvalido')
+                  ]"
+                />
+              </div>
             </div>
           </div>
 
@@ -330,7 +351,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/config/supabase.js'
@@ -345,8 +366,9 @@ import {
   CATEGORIAS,
   FAIXAS,
   GRUPOS,
-  TIPOS_ACESSORIO,
+  TIPOS,
   categoriaPorId,
+  formatarPreco,
   rotuloFaixa,
   rotuloTag,
   rotuloTipo
@@ -369,9 +391,25 @@ const subindo = ref(false)
 const entrada = ref(null)
 const edicao = reactive({ aberta: false, tags: [] })
 
-const opcoesTipo = computed(() =>
-  TIPOS_ACESSORIO.map(x => ({ value: x.id, label: tr(x.t, locale.value) }))
-)
+const opcoesDe = cat =>
+  (TIPOS[cat] || []).map(x => ({ value: x.id, label: tr(x.t, locale.value) }))
+const opcoesTipo = computed(() => opcoesDe(categoria.value))
+const opcoesTipoEdicao = computed(() => opcoesDe(edicao.categoria))
+watch(categoria, () => (tipo.value = null))
+
+/** "1.299,90", "1299.9" ou "250" → centavos; null se vazio ou inválido. */
+function precoEmCentavos(v) {
+  const texto = String(v ?? '').trim()
+  if (!texto) return null
+  const limpo = /,\d{1,2}$/.test(texto)
+    ? texto.replace(/\./g, '').replace(',', '.')
+    : texto.replace(/,/g, '')
+  const n = Number(limpo)
+  return Number.isFinite(n) && n > 0 && n < 1e6 ? Math.round(n * 100) : null
+}
+const precoValido = v => precoEmCentavos(v) !== null
+const precoEmTexto = c =>
+  c ? (c / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : ''
 const opcoesFaixa = computed(() =>
   FAIXAS.map(x => ({ value: x.id, label: tr(x.t, locale.value) }))
 )
@@ -390,9 +428,7 @@ const filtrados = computed(() => {
     i =>
       i.categoria === categoria.value &&
       (!soInativos.value || !i.ativo) &&
-      (categoria.value !== 'acessorio' ||
-        !tipo.value ||
-        i.tipo === tipo.value) &&
+      (!tipo.value || i.tipo === tipo.value) &&
       (!faixa.value || i.faixa === faixa.value) &&
       (!termo ||
         `${i.marca} ${i.nome} ${i.descricao}`.toLowerCase().includes(termo))
@@ -404,11 +440,12 @@ function novo() {
     aberta: true,
     id: null,
     categoria: categoria.value,
-    tipo: categoria.value === 'acessorio' ? tipo.value || null : '',
+    tipo: TIPOS[categoria.value] ? tipo.value || null : '',
     marca: '',
     nome: '',
     descricao: '',
     faixa: 'intermediario',
+    preco: '',
     link: '',
     imagem: '',
     tags: [],
@@ -420,6 +457,7 @@ function editar(item) {
   Object.assign(edicao, {
     aberta: true,
     ...item,
+    preco: precoEmTexto(item.preco_centavos),
     tags: [...(item.tags || [])]
   })
 }
@@ -430,7 +468,12 @@ function trocarCategoria(id) {
   const validas = new Set(GRUPOS[id].flatMap(g => g.tags.map(x => x.id)))
   edicao.categoria = id
   edicao.tags = edicao.tags.filter(x => validas.has(x))
-  edicao.tipo = id === 'acessorio' ? edicao.tipo || null : ''
+  const tiposNovos = (TIPOS[id] || []).map(x => x.id)
+  edicao.tipo = tiposNovos.length
+    ? tiposNovos.includes(edicao.tipo)
+      ? edicao.tipo
+      : null
+    : ''
 }
 
 function alternarTag(id) {
@@ -459,15 +502,17 @@ async function subirFoto(e) {
 }
 
 async function salvar() {
-  if (edicao.categoria === 'acessorio' && !edicao.tipo) return
+  if (TIPOS[edicao.categoria] && !edicao.tipo) return
+  if (edicao.preco && !precoValido(edicao.preco)) return
   salvando.value = true
   const linha = {
     categoria: edicao.categoria,
-    tipo: edicao.categoria === 'acessorio' ? edicao.tipo : '',
+    tipo: TIPOS[edicao.categoria] ? edicao.tipo : '',
     marca: edicao.marca.trim(),
     nome: edicao.nome.trim(),
     descricao: edicao.descricao.trim(),
     faixa: edicao.faixa,
+    preco_centavos: precoEmCentavos(edicao.preco),
     link: edicao.link.trim(),
     imagem: edicao.imagem || '',
     tags: edicao.tags,
@@ -541,6 +586,14 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
   color: var(--mv-faint);
 }
+.ct__abas {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ct__abas button {
+  white-space: nowrap;
+}
 .ct__busca {
   flex: 1 1 220px;
 }
@@ -594,10 +647,15 @@ onMounted(async () => {
   background: var(--mv-surface-2);
   color: var(--mv-faint);
 }
+.ct__img:has(img) {
+  background: #fff;
+}
 .ct__img img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .ct__off {
   position: absolute;
@@ -632,6 +690,20 @@ onMounted(async () => {
 }
 .ct__meta {
   font-size: 0.8rem;
+  color: var(--mv-muted);
+}
+.ct__preco {
+  font-family: var(--font-heavy);
+  font-weight: 750;
+  font-size: 0.9rem;
+  color: var(--mv-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ct__preco small {
+  margin-left: 0.25rem;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.7rem;
   color: var(--mv-muted);
 }
 .ct__tags {
@@ -690,10 +762,14 @@ onMounted(async () => {
   background: var(--mv-surface-2);
   color: var(--mv-faint);
 }
+.ct-dlg__img:has(img) {
+  background: #fff;
+  border: 1px solid var(--mv-line);
+}
 .ct-dlg__img img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .ct-dlg__campos {
   display: grid;
@@ -702,6 +778,7 @@ onMounted(async () => {
 }
 .ct-dlg__cats {
   justify-self: start;
+  flex-wrap: wrap;
 }
 .ct-dlg__linha {
   display: grid;

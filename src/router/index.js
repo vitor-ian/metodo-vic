@@ -47,5 +47,37 @@ export default defineRouter(({ store }) => {
     return true
   })
 
+  /**
+   * Busca: só a página pública do barbeiro entra no Google. O resto (painel,
+   * login, formulários do cliente) leva noindex aqui e no _headers.
+   */
+  Router.afterEach(to => {
+    if (import.meta.env.QUASAR_SERVER) return
+    const indexavel = to.matched.some(r => r.meta.indexavel)
+    metaRobots(indexavel)
+  })
+
   return Router
 })
+
+function metaRobots(indexavel) {
+  let robots = document.head.querySelector('meta[name="robots"]')
+  if (!robots) {
+    robots = document.createElement('meta')
+    robots.name = 'robots'
+    document.head.appendChild(robots)
+  }
+  robots.content = indexavel ? 'index, follow' : 'noindex, nofollow'
+
+  let canonical = document.head.querySelector('link[rel="canonical"]')
+  if (!indexavel) {
+    canonical?.remove()
+    return
+  }
+  if (!canonical) {
+    canonical = document.createElement('link')
+    canonical.rel = 'canonical'
+    document.head.appendChild(canonical)
+  }
+  canonical.href = location.origin + location.pathname
+}

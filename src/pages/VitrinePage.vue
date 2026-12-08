@@ -651,6 +651,26 @@ function contar(el) {
   requestAnimationFrame(passo)
 }
 
+/** Descrição e cartão de compartilhamento com o texto da página do barbeiro. */
+function metaPagina(titulo, descricao) {
+  const texto = String(descricao).replace(/\s+/g, ' ').trim().slice(0, 160)
+  const definir = (atributo, chave, valor) => {
+    let el = document.head.querySelector(`meta[${atributo}="${chave}"]`)
+    if (!el) {
+      el = document.createElement('meta')
+      el.setAttribute(atributo, chave)
+      document.head.appendChild(el)
+    }
+    el.setAttribute('content', valor)
+  }
+  if (texto) {
+    definir('name', 'description', texto)
+    definir('property', 'og:description', texto)
+  }
+  definir('property', 'og:title', titulo)
+  definir('property', 'og:url', location.origin + location.pathname)
+}
+
 function aoRolar() {
   rolou.value = window.scrollY > 40
   mostrarMovel.value = window.scrollY > window.innerHeight * 0.85
@@ -661,6 +681,10 @@ watch(
   () => {
     if (dados.value) {
       document.title = `${dados.value.nome} · ${pagina.value.titulo}`
+      metaPagina(
+        document.title,
+        pagina.value.subtitulo || pagina.value.titulo || ''
+      )
       carregarFonte(pagina.value.fonte)
     }
   },

@@ -82,6 +82,10 @@
                 </template>
                 {{ rotuloFaixa(item.faixa, locale) }}
               </span>
+              <span v-if="formatarPreco(item.preco, locale)" class="ind__preco">
+                {{ formatarPreco(item.preco, locale) }}
+                <small>{{ $t('painel.ind.precoMedio') }}</small>
+              </span>
               <span v-if="motivosTexto(item)" class="ind__motivo">
                 <q-icon name="check" size="14px" />
                 {{ motivosTexto(item) }}
@@ -152,7 +156,7 @@
             <template #prepend><q-icon name="search" /></template>
           </q-input>
           <q-select
-            v-if="troca.categoria === 'acessorio'"
+            v-if="opcoesTipo.length"
             v-model="troca.tipo"
             dense
             outlined
@@ -200,6 +204,9 @@
                   {{ rotuloTipo(r.item.tipo, locale) }} ·
                 </template>
                 {{ rotuloFaixa(r.item.faixa, locale) }}
+                <template v-if="formatarPreco(r.item.preco_centavos, locale)">
+                  · {{ formatarPreco(r.item.preco_centavos, locale) }}
+                </template>
                 <template v-if="motivosNovos(r.item, r.motivos).length">
                   ·
                   {{
@@ -248,8 +255,9 @@ import { fichasDoCliente } from '@/composables/useClientes.js'
 import {
   CATEGORIAS,
   CATEGORIAS_DO_FORM,
-  TIPOS_ACESSORIO,
+  TIPOS,
   categoriaPorId,
+  formatarPreco,
   indicar,
   preferenciasDe,
   ranquear,
@@ -262,7 +270,10 @@ import { tr } from '@/data/formularios.js'
 import { linkWhatsapp } from '@/utils/whatsapp.js'
 
 const props = defineProps({
-  /** A linha de `diagnosticos` (tipo acessorios ou perfumes). */
+  /**
+   * A linha de `diagnosticos`: visagismo (beleza), vestimenta (roupas e
+   * sapatos), acessórios ou perfumes.
+   */
   ficha: { type: Object, required: true }
 })
 const emit = defineEmits(['salvo'])
@@ -283,17 +294,21 @@ const troca = reactive({
 })
 
 const categorias = computed(() =>
-  (CATEGORIAS_DO_FORM[props.ficha.tipo] || []).map(id => categoriaPorId[id])
+  (CATEGORIAS_DO_FORM[props.ficha.tipo || 'visagismo'] || []).map(
+    id => categoriaPorId[id]
+  )
 )
 const temAlgo = computed(() =>
   categorias.value.some(c => escolhidos[c.id]?.length)
 )
 const primeiroNome = computed(() => props.ficha.nome?.split(' ')[0] || '')
 
-const opcoesTipo = TIPOS_ACESSORIO.map(x => ({
-  value: x.id,
-  label: tr(x.t, locale.value)
-}))
+const opcoesTipo = computed(() =>
+  (TIPOS[troca.categoria] || []).map(x => ({
+    value: x.id,
+    label: tr(x.t, locale.value)
+  }))
+)
 
 /** Motivos que não repetem o que a linha de cima já diz (tipo e faixa). */
 const motivosNovos = (item, motivos) =>
@@ -364,7 +379,7 @@ async function iniciar() {
       fichasDoCliente(
         props.ficha.barbeiro_id,
         props.ficha.whatsapp,
-        'id, tipo, dados, estilo, criado_em'
+        'id, tipo, dados, estilo, escuta, criado_em'
       ).catch(() => [props.ficha])
     ])
     pref.value = preferenciasDe(fichas.length ? fichas : [props.ficha])
@@ -437,7 +452,11 @@ function textoLista(idioma) {
     linhas.push(`*${tr(c.t, idioma)}*`)
     lista.forEach((i, n) => {
       const nome = [i.marca, i.nome].filter(Boolean).join(' ')
-      linhas.push(`${n + 1}. ${nome}${i.link ? ` — ${i.link}` : ''}`)
+      const preco = formatarPreco(i.preco, idioma)
+      const sobre = preco
+        ? ` (${t('painel.ind.precoMedioCurto', { valor: preco }, { locale: idioma })})`
+        : ''
+      linhas.push(`${n + 1}. ${nome}${sobre}${i.link ? ` — ${i.link}` : ''}`)
     })
     linhas.push('')
   }
@@ -541,9 +560,15 @@ watch(
   color: var(--mv-faint);
 }
 .ind__img img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #fff;
+}
+.ind__img:not(.ind__img--vazia) {
+  background: #fff;
 }
 .ind__pos {
   position: absolute;
@@ -582,6 +607,21 @@ watch(
 }
 .ind__meta {
   font-size: 0.8rem;
+  color: var(--mv-muted);
+}
+.ind__preco {
+  margin-top: 0.2rem;
+  font-family: var(--font-heavy);
+  font-weight: 750;
+  font-size: 0.92rem;
+  color: var(--mv-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ind__preco small {
+  margin-left: 0.25rem;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 0.72rem;
   color: var(--mv-muted);
 }
 .ind__motivo {
@@ -647,7 +687,8 @@ watch(
 .ind-dlg__thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #fff;
 }
 .ind-dlg__nome {
   font-weight: 650;

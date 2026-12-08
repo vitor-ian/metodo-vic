@@ -4,20 +4,21 @@ Formulário de diagnóstico do Método VIC (o mesmo roteiro do site do Max:
 escuta ativa, perfil comportamental, estilo desejado) com envio de fotos, quatro
 formulários de serviço (coloração e estilo, vestimenta, acessórios, perfumes),
 uma página de vendas por barbeiro com planos e checkout, indicação automática de
-relógios, acessórios e perfumes a partir de um catálogo, e um painel para o
+produtos de beleza, roupas, sapatos, relógios, acessórios e perfumes a partir de
+um catálogo com foto e preço médio, e um painel para o
 Max/equipe (admin) e para os barbeiros visagistas.
 
 ## Como funciona
 
-| Quem                 | Onde                               | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cliente              | `/diagnostico/<link-do-barbeiro>`  | Passo 1: diagnóstico e resultado. Passo 2: as 6 fotos (frente, perfis, 45°, costas), tiradas na hora pela câmera guiada ou da galeria. Passo 3: referências (opcional).                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Cliente              | `/avaliacao/<link-do-barbeiro>`    | Depois do atendimento: nota de 1 a 5, recomendação de 0 a 10, comentário e as perguntas do barbeiro. Com `?d=<id>` fica ligada ao diagnóstico.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Cliente              | `/<link-do-barbeiro>`              | Página de vendas do barbeiro: apresentação, números, antes e depois, planos, como funciona, depoimentos, perguntas frequentes. Sempre em português (sem seletor de idioma). O cliente escolhe um plano e paga ali mesmo (Pix ou cartão). **O pagamento ainda é de demonstração**: nada é cobrado.                                                                                                                                                                                                                                                                                               |
-| Cliente              | `/pedido/<id>?t=<token>`           | Página do pedido, aberta logo depois do pagamento: recibo e os formulários que o plano liberou, com o andamento de cada um.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Cliente              | `/<link-do-barbeiro>/<formulário>` | Formulários de serviço: `coloracao` (coloração, estilo e paleta num só), `vestimenta`, `acessorios`, `perfumes`. Links antigos `/estilo` e `/paleta` redirecionam para `/coloracao`. Abertos por link se o barbeiro deixar; senão, só pelo pedido (`?p=<pedido>&t=<token>`).                                                                                                                                                                                                                                                                                                                    |
-| Barbeiro             | `/painel`                          | **Visão geral** (respostas, receita, vendas e nota no período), **Respostas** (todos os formulários, com filtro por tipo; acessórios e perfumes já vêm com 3 indicações do catálogo, que o barbeiro pode trocar e mandar no WhatsApp), **Clientes** (cada cliente com formulários, indicações, pedidos e avaliações), **Minha página** (textos, foto, cor livre, fonte, fundo claro/escuro, botões, seções, antes e depois, depoimentos, FAQ e planos; publicar), **Vendas** (pedidos e andamento dos formulários), **Formulários** (endereço e quais ficam abertos por link) e **Avaliações**. |
-| Admin (Max e equipe) | `/painel`                          | Vê todos os diagnósticos, clientes e barbeiros; aprova, recusa, exclui cadastro nunca aprovado, desativa, promove a admin, edita links e transfere diagnósticos. Mantém o **Catálogo** de relógios, acessórios e perfumes usado nas indicações.                                                                                                                                                                                                                                                                                                                                                 |
+| Quem                 | Onde                               | O que faz                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cliente              | `/diagnostico/<link-do-barbeiro>`  | Passo 1: diagnóstico e resultado. Passo 2: as 6 fotos (frente, perfis, 45°, costas), tiradas na hora pela câmera guiada ou da galeria. Passo 3: referências (opcional).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Cliente              | `/avaliacao/<link-do-barbeiro>`    | Depois do atendimento: nota de 1 a 5, recomendação de 0 a 10, comentário e as perguntas do barbeiro. Com `?d=<id>` fica ligada ao diagnóstico.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Cliente              | `/<link-do-barbeiro>`              | Página de vendas do barbeiro: apresentação, números, antes e depois, planos, como funciona, depoimentos, perguntas frequentes. Sempre em português (sem seletor de idioma). O cliente escolhe um plano e paga ali mesmo (Pix ou cartão). **O pagamento ainda é de demonstração**: nada é cobrado.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Cliente              | `/pedido/<id>?t=<token>`           | Página do pedido, aberta logo depois do pagamento: recibo e os formulários que o plano liberou, com o andamento de cada um.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Cliente              | `/<link-do-barbeiro>/<formulário>` | Formulários de serviço: `coloracao` (coloração, estilo e paleta num só), `vestimenta`, `acessorios`, `perfumes`. Links antigos `/estilo` e `/paleta` redirecionam para `/coloracao`. Abertos por link se o barbeiro deixar; senão, só pelo pedido (`?p=<pedido>&t=<token>`).                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Barbeiro             | `/painel`                          | **Visão geral** (respostas, receita, vendas e nota no período), **Respostas** (todos os formulários, com filtro por tipo; o diagnóstico já vem com 3 produtos de beleza, a vestimenta com 3 roupas e 3 sapatos, acessórios com 3 relógios e 3 acessórios e perfumes com 3 perfumes, todos do catálogo e com preço médio, que o barbeiro pode trocar e mandar no WhatsApp), **Clientes** (cada cliente com formulários, indicações, pedidos e avaliações), **Minha página** (textos, foto, cor livre, fonte, fundo claro/escuro, botões, seções, antes e depois, depoimentos, FAQ e planos; publicar), **Vendas** (pedidos e andamento dos formulários), **Formulários** (endereço e quais ficam abertos por link), **Avaliações** e **Conhecimento** (e-books e cursos gratuitos; cada resposta tem o atalho para o guia do formulário e um link "Como ler" em cada etapa). |
+| Admin (Max e equipe) | `/painel`                          | Vê todos os diagnósticos, clientes e barbeiros; aprova, recusa, exclui cadastro nunca aprovado, desativa, promove a admin, edita links e transfere diagnósticos. Mantém o **Catálogo** (relógios, acessórios, perfumes, beleza, roupas e sapatos, com foto e preço médio) usado nas indicações.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Formulário, login e painel funcionam em português, inglês e espanhol (seletor
 de idioma no topo do formulário/login e no menu do painel). Os textos ficam em
@@ -34,6 +35,26 @@ três planos (Visagismo Essencial R$ 197, Imagem Completa R$ 497, Consultoria
 Total R$ 997). A página só vai ao ar quando ele termina a configuração em
 **Minha página**: endereço, WhatsApp, apresentação revisada, planos confirmados
 e pelo menos um plano ativo com preço. O banco recusa publicar sem isso.
+
+## Conhecimento (e-books e cursos)
+
+Tudo gratuito e sem banco de dados: o conteúdo fica em
+`src/data/conhecimento/`.
+
+- `index.js`: a lista de e-books e cursos (título, capa, número de capítulos
+  ou aulas, minutos). Cada e-book de formulário diz qual capítulo explica cada
+  etapa (`etapas`), e é daí que saem os links "Como ler" das respostas.
+- `ebooks/*.js` e `cursos/*.js`: o texto, em blocos (`blocos.js`: parágrafo,
+  subtítulo, lista, dica, atenção, tabela, pergunta do formulário, exemplo,
+  cores). O bloco de pergunta mostra a pergunta e as opções reais do
+  formulário, então mudar uma pergunta em `src/data/formularios.js` já muda o
+  e-book.
+- O conteúdo é escrito em português; a interface em volta segue o idioma do
+  painel e avisa isso em inglês e espanhol.
+- "Baixar PDF" usa a impressão do navegador, com uma folha de estilo própria
+  (um capítulo por página).
+- O progresso (capítulos lidos, aulas concluídas) fica no aparelho
+  (localStorage), separado por conta.
 
 ## Instalar
 
@@ -53,7 +74,9 @@ planos, pedidos e o dashboard) **antes** do deploy desta versão: as telas novas
 chamam funções que só existem a partir dela. Em seguida,
 `20261208120000_catalogo_clientes.sql` (une coloração/estilo/paleta num
 formulário, cria o catálogo com 127 itens e as indicações, as opções novas da
-página e a recusa de barbeiros). As migrations vão sempre em ordem. Há um admin
+página e a recusa de barbeiros) e, por fim, `20261209120000_catalogo_completo.sql`
+(categorias de beleza, roupas e sapatos, coluna `preco_centavos`, foto e preço
+médio de cada item). As migrations vão sempre em ordem. Há um admin
 (`vitor.ian@nairo.com.br`). Para promover outra conta a admin pelo SQL Editor:
 
 ```sql
@@ -80,6 +103,32 @@ Ajustes que só existem no dashboard (**Authentication**):
 - **Attack Protection**: ligar "Leaked password protection".
 - **SMTP**: configurar um SMTP próprio (o padrão do Supabase manda poucos
   e-mails por hora).
+
+## Catálogo e indicações
+
+- Vocabulário (categorias, tipos, tags) e a regra de pontuação ficam em
+  `src/data/catalogo.js`. Cada formulário indica categorias próprias
+  (`CATEGORIAS_DO_FORM`): diagnóstico visagista → beleza (lê as respostas da
+  escuta: queda, caspa, oleosidade, barba falhada...), vestimenta → roupas e
+  sapatos (3 peças por estilo do visagismo no catálogo inicial), acessórios →
+  relógios e acessórios, perfumes → perfumes.
+- As fotos do catálogo inicial ficam em `public/img/catalogo/` (WebP 600×600,
+  fundo branco) e vão no deploy; foto enviada pelo admin vai para o bucket
+  `catalogo`. As fotos de produto são das marcas: use como referência, sem
+  revender.
+- `preco_centavos` é o preço médio de mercado (ofertas do Buscapé em
+  08/12/2026 ou estimativa da faixa). É só referência para o barbeiro; o admin
+  edita no catálogo.
+
+## Busca e compartilhamento
+
+- Só a página do barbeiro (`/<link>`) é indexável. Painel, login, pedidos e
+  formulários do cliente levam `noindex` pelo `_headers` (`X-Robots-Tag`) e
+  pela meta `robots`, que o router troca a cada rota.
+- A página do barbeiro define título, descrição e `canonical` com os textos
+  dela. Ícones (`favicon.ico`, `icon-192/512.png`, `apple-touch-icon.png`),
+  `site.webmanifest` e a imagem de compartilhamento (`og-image.png`) são do
+  Método VIC.
 
 ## Cloudflare Pages
 

@@ -10,7 +10,44 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
+
+# Busca: só a página pública do barbeiro (/<slug>) é indexável. Painel, login
+# e os formulários do cliente ficam fora (o router também troca a meta robots).
+/
+  X-Robots-Tag: noindex, nofollow
+/painel
+  X-Robots-Tag: noindex, nofollow
+/painel/*
+  X-Robots-Tag: noindex, nofollow
+/entrar
+  X-Robots-Tag: noindex, nofollow
+/cadastro
+  X-Robots-Tag: noindex, nofollow
+/recuperar-senha
+  X-Robots-Tag: noindex, nofollow
+/redefinir-senha
+  X-Robots-Tag: noindex, nofollow
+/pedido/*
+  X-Robots-Tag: noindex, nofollow
+/diagnostico/*
+  X-Robots-Tag: noindex, nofollow
+/avaliacao/*
+  X-Robots-Tag: noindex, nofollow
+/:slug/coloracao
+  X-Robots-Tag: noindex, nofollow
+/:slug/vestimenta
+  X-Robots-Tag: noindex, nofollow
+/:slug/acessorios
+  X-Robots-Tag: noindex, nofollow
+/:slug/perfumes
+  X-Robots-Tag: noindex, nofollow
+/:slug/estilo
+  X-Robots-Tag: noindex, nofollow
+/:slug/paleta
   X-Robots-Tag: noindex, nofollow
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+/img/catalogo/*
+  Cache-Control: public, max-age=2592000

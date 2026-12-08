@@ -9,9 +9,29 @@
       content="Diagnóstico visagista do Método VIC: escuta ativa, perfil comportamental, estilo desejado e fotos para a consultoria."
     />
     <meta name="format-detection" content="telephone=no" />
-    <!-- Ferramenta de atendimento e painel: nada aqui é para busca. -->
-    <meta name="robots" content="noindex, nofollow" />
+    <!-- Robots: só a página pública do barbeiro é indexável. O router troca
+         esta meta a cada rota e o _headers manda noindex no painel e nos
+         formulários do cliente. -->
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#0a0a0a" />
+    <meta name="application-name" content="Método VIC" />
+    <meta name="apple-mobile-web-app-title" content="Método VIC" />
+
+    <!-- Compartilhamento (WhatsApp, redes): a imagem precisa de URL absoluta. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Método VIC" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Método VIC" />
+    <meta
+      property="og:description"
+      content="Visagismo e imagem masculina: diagnóstico, coloração, estilo e indicações para o seu cliente."
+    />
+    <meta property="og:image" content="https://www.metodovic.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Método VIC" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://www.metodovic.com/og-image.png" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1<% if (ctx.mode.cordova || ctx.mode.capacitor) { %>, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover<% } %>"
@@ -24,8 +44,11 @@
       content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cloudflareinsights.com<% if (ctx.dev) { %> ws://localhost:*<% } %>; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
 
-    <link rel="icon" type="image/png" href="/icon.png" />
-    <link rel="apple-touch-icon" href="/icon.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
   </head>
   <body>
     <!-- quasar:entry-point -->

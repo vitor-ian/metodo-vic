@@ -192,6 +192,17 @@ const grupos = computed(() => [
     ]
   },
   {
+    id: 'aprender',
+    label: 'painel.menu.grupoAprender',
+    itens: [
+      {
+        to: '/painel/conhecimento',
+        label: 'painel.menu.conhecimento',
+        icon: 'school'
+      }
+    ]
+  },
+  {
     id: 'configurar',
     label: 'painel.menu.grupoConfigurar',
     itens: [

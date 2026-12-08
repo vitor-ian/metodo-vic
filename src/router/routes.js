@@ -119,6 +119,21 @@ const routes = [
         component: () => import('@/pages/painel/ClienteDetalhePage.vue')
       },
       {
+        path: 'conhecimento',
+        name: 'conhecimento',
+        component: () => import('@/pages/painel/ConhecimentoPage.vue')
+      },
+      {
+        path: 'conhecimento/ebooks/:id',
+        name: 'ebook',
+        component: () => import('@/pages/painel/EbookPage.vue')
+      },
+      {
+        path: 'conhecimento/cursos/:id/:aula?',
+        name: 'curso',
+        component: () => import('@/pages/painel/CursoPage.vue')
+      },
+      {
         path: 'catalogo',
         name: 'catalogo',
         component: () => import('@/pages/painel/CatalogoPage.vue'),
@@ -137,7 +152,9 @@ const routes = [
   // estático, e os endereços reservados não viram slug (ver a migration).
   {
     path: '/:slug([a-z0-9][a-z0-9-]{1,38}[a-z0-9])',
-    component: () => import('@/pages/VitrinePage.vue')
+    component: () => import('@/pages/VitrinePage.vue'),
+    // A página do barbeiro é a única que deve aparecer na busca.
+    meta: { indexavel: true }
   },
   {
     path: '/:slug([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/:tipo(estilo|paleta)',

@@ -1,11 +1,13 @@
 /**
- * Catálogo de relógios, acessórios e perfumes (tabela `catalogo`, mantida pelo
- * admin) e a regra que indica 3 itens de cada para um cliente.
+ * Catálogo de relógios, acessórios, perfumes, produtos de beleza, roupas e
+ * sapatos (tabela `catalogo`, mantida pelo admin) e a regra que indica 3 itens
+ * de cada para um cliente.
  *
  * Cada item tem `tags`: palavras do vocabulário abaixo. A indicação cruza as
  * tags com as respostas do cliente em todos os formulários que ele preencheu
- * (acessórios, perfumes, coloração e o diagnóstico visagista), soma pontos e
- * devolve os melhores com o motivo de cada um.
+ * (acessórios, perfumes, vestimenta, coloração e o diagnóstico visagista),
+ * soma pontos e devolve os melhores com o motivo de cada um. `preco_centavos`
+ * é o preço médio de mercado, só para o barbeiro ter uma referência.
  *
  * Para incluir uma tag nova: acrescente aqui (com os três idiomas) e, se ela
  * deve pesar na indicação, em `pontuar`.
@@ -30,12 +32,33 @@ export const CATEGORIAS = [
     icon: 'spa',
     t: ['Perfumes', 'Fragrances', 'Perfumes'],
     um: ['Perfume', 'Fragrance', 'Perfume']
+  },
+  {
+    id: 'beleza',
+    icon: 'sanitizer',
+    t: ['Beleza e cuidados', 'Grooming', 'Belleza y cuidado'],
+    um: ['Produto de beleza', 'Grooming product', 'Producto de belleza']
+  },
+  {
+    id: 'roupa',
+    icon: 'checkroom',
+    t: ['Roupas', 'Clothing', 'Ropa'],
+    um: ['Roupa', 'Garment', 'Prenda']
+  },
+  {
+    id: 'sapato',
+    // Material Icons não tem sapato: um tênis desenhado (sintaxe path do QIcon).
+    icon: 'M2 17.2v-3.1c0-.5.4-.9.9-.9h.6L5.6 7.6c.2-.5.7-.7 1.2-.5l3 1.1-.7 1.5c-.1.3 0 .6.3.7.3.1.6 0 .7-.3l.8-1.6 1.1.4-.7 1.5c-.1.3 0 .6.3.7.3.1.6 0 .7-.3l.8-1.5 1.3 1.6 4.6 1.2c1.4.4 2.4 1.7 2.4 3.1v1.9c0 .5-.4.9-.9.9H2.9c-.5 0-.9-.4-.9-.9z|0 0 24 24',
+    t: ['Sapatos', 'Shoes', 'Zapatos'],
+    um: ['Sapato', 'Shoe', 'Zapato']
   }
 ]
 export const categoriaPorId = Object.fromEntries(CATEGORIAS.map(c => [c.id, c]))
 
+const tipos = lista => lista.map(([id, ...t]) => ({ id, t }))
+
 /** Tipos de acessório (coluna `tipo`). */
-export const TIPOS_ACESSORIO = [
+export const TIPOS_ACESSORIO = tipos([
   ['oculos_grau', 'Óculos de grau', 'Prescription glasses', 'Gafas graduadas'],
   ['oculos_sol', 'Óculos de sol', 'Sunglasses', 'Gafas de sol'],
   ['anel', 'Anel', 'Ring', 'Anillo'],
@@ -45,7 +68,45 @@ export const TIPOS_ACESSORIO = [
   ['carteira', 'Carteira', 'Wallet', 'Billetera'],
   ['bone', 'Boné ou chapéu', 'Cap or hat', 'Gorra o sombrero'],
   ['mochila', 'Mochila ou bolsa', 'Backpack or bag', 'Mochila o bolso']
-].map(([id, ...t]) => ({ id, t }))
+])
+
+/** Tipos por categoria (coluna `tipo`; relógio e perfume não usam). */
+export const TIPOS = {
+  acessorio: TIPOS_ACESSORIO,
+  beleza: tipos([
+    ['shampoo', 'Shampoo', 'Shampoo', 'Champú'],
+    ['condicionador', 'Condicionador', 'Conditioner', 'Acondicionador'],
+    ['leave_in', 'Leave-in ou creme de pentear', 'Leave-in', 'Leave-in'],
+    ['tonico', 'Tônico capilar', 'Hair tonic', 'Tónico capilar'],
+    ['modelador', 'Pomada ou cera', 'Pomade or wax', 'Pomada o cera'],
+    ['oleo_barba', 'Óleo de barba', 'Beard oil', 'Aceite de barba'],
+    ['balm_barba', 'Balm de barba', 'Beard balm', 'Bálsamo de barba'],
+    ['shampoo_barba', 'Shampoo de barba', 'Beard wash', 'Champú de barba'],
+    ['sabonete_facial', 'Limpeza facial', 'Face wash', 'Limpiador facial'],
+    ['hidratante', 'Hidratante', 'Moisturizer', 'Hidratante'],
+    ['protetor_solar', 'Protetor solar', 'Sunscreen', 'Protector solar'],
+    ['pos_barba', 'Pós-barba', 'Aftershave', 'Aftershave']
+  ]),
+  roupa: tipos([
+    ['camiseta', 'Camiseta', 'T-shirt', 'Camiseta'],
+    ['camisa', 'Camisa', 'Shirt', 'Camisa'],
+    ['polo', 'Camisa polo', 'Polo shirt', 'Polo'],
+    ['jeans', 'Jeans', 'Jeans', 'Jeans'],
+    ['calca', 'Calça casual', 'Casual trousers', 'Pantalón casual'],
+    ['alfaiataria', 'Alfaiataria', 'Tailoring', 'Sastrería'],
+    ['bermuda', 'Bermuda', 'Shorts', 'Bermuda'],
+    ['blazer', 'Blazer ou terno', 'Blazer or suit', 'Blazer o traje'],
+    ['jaqueta', 'Jaqueta ou casaco', 'Jacket or coat', 'Chaqueta o abrigo'],
+    ['malha', 'Tricô ou malha', 'Knitwear', 'Punto']
+  ]),
+  sapato: tipos([
+    ['tenis', 'Tênis', 'Sneakers', 'Zapatillas'],
+    ['social', 'Sapato social', 'Dress shoes', 'Zapatos de vestir'],
+    ['mocassim', 'Mocassim ou dockside', 'Loafers', 'Mocasines'],
+    ['bota', 'Bota', 'Boots', 'Botas'],
+    ['sandalia', 'Sandália ou alpargata', 'Sandals', 'Sandalias']
+  ])
+}
 
 export const FAIXAS = [
   ['acessivel', 'Acessível', 'Affordable', 'Accesible'],
@@ -138,6 +199,29 @@ const OCASIAO = g(
   ]
 )
 
+/** Os 7 estilos do visagismo, usados nas roupas e sapatos. */
+const ESTILO_PESSOAL_TAGS = g(
+  'estilo_pessoal',
+  ['Estilo do visagismo', 'Visagism style', 'Estilo del visagismo'],
+  [
+    ['natural', 'Natural', 'Natural', 'Natural'],
+    ['tradicional', 'Tradicional', 'Traditional', 'Tradicional'],
+    ['elegante', 'Elegante', 'Elegant', 'Elegante'],
+    ['criativo', 'Criativo', 'Creative', 'Creativo'],
+    ['romantico', 'Romântico', 'Romantic', 'Romántico'],
+    ['sexy', 'Sexy', 'Sexy', 'Sexy'],
+    ['dramatico', 'Dramático', 'Dramatic', 'Dramático']
+  ]
+)
+const OCASIAO_ROUPA = g(
+  'ocasiao',
+  ['Ocasião', 'Occasion', 'Ocasión'],
+  [
+    ...OCASIAO.tags.map(x => [x.id, ...x.t]),
+    ['encontros', 'Encontros', 'Dates', 'Citas']
+  ]
+)
+
 export const GRUPOS = {
   relogio: [ESTILO_RELOGIO, METAL, PULSEIRA, CAIXA, PRESENCA, OCASIAO],
   acessorio: [
@@ -197,14 +281,62 @@ export const GRUPOS = {
         ['clima_todos', 'Qualquer clima', 'Any weather', 'Cualquier clima']
       ]
     )
-  ]
+  ],
+  beleza: [
+    g(
+      'necessidade',
+      ['Para quem tem', 'Addresses', 'Para quien tiene'],
+      [
+        ['queda', 'Queda de cabelo', 'Hair loss', 'Caída del cabello'],
+        ['caspa', 'Caspa', 'Dandruff', 'Caspa'],
+        ['oleosidade', 'Oleosidade', 'Oily skin or hair', 'Grasa'],
+        ['ressecamento', 'Ressecamento', 'Dryness', 'Resequedad'],
+        ['cachos', 'Cachos e crespos', 'Curly hair', 'Rizos'],
+        ['barba_falhada', 'Barba falhada', 'Patchy beard', 'Barba despoblada'],
+        ['sensivel', 'Pele sensível', 'Sensitive skin', 'Piel sensible'],
+        ['anti_idade', 'Sinais de idade', 'Signs of ageing', 'Signos de edad']
+      ]
+    ),
+    g(
+      'acabamento',
+      ['Acabamento', 'Finish', 'Acabado'],
+      [
+        ['fosco', 'Efeito fosco', 'Matte', 'Mate'],
+        ['brilho', 'Com brilho', 'Shine', 'Con brillo'],
+        ['fixacao_forte', 'Fixação forte', 'Strong hold', 'Fijación fuerte']
+      ]
+    ),
+    g(
+      'rotina',
+      ['Rotina', 'Routine', 'Rutina'],
+      [
+        ['pratico', 'Rotina prática', 'Quick routine', 'Rutina práctica'],
+        ['tratamento', 'Tratamento', 'Treatment', 'Tratamiento']
+      ]
+    )
+  ],
+  roupa: [
+    ESTILO_PESSOAL_TAGS,
+    g(
+      'caimento',
+      ['Caimento', 'Fit', 'Corte'],
+      [
+        ['justo', 'Justo', 'Slim', 'Ajustado'],
+        ['ajustado', 'Ajustado', 'Tailored', 'Entallado'],
+        ['solto', 'Solto', 'Relaxed', 'Holgado']
+      ]
+    ),
+    OCASIAO_ROUPA
+  ],
+  sapato: [ESTILO_PESSOAL_TAGS, OCASIAO_ROUPA]
 }
 
 const ROTULOS = {}
 for (const lista of Object.values(GRUPOS))
   for (const grupo of lista) for (const t of grupo.tags) ROTULOS[t.id] ||= t.t
 for (const f of FAIXAS) ROTULOS[`faixa:${f.id}`] = f.t
-for (const t of TIPOS_ACESSORIO) ROTULOS[`tipo:${t.id}`] = t.t
+for (const lista of Object.values(TIPOS))
+  for (const t of lista) ROTULOS[`tipo:${t.id}`] = t.t
 
 /** Rótulo de uma tag (ou `faixa:<id>`, `tipo:<id>`) no idioma. */
 export function rotuloTag(id, locale) {
@@ -214,6 +346,18 @@ export function rotuloTag(id, locale) {
 export const rotuloFaixa = (id, locale) => rotuloTag(`faixa:${id}`, locale)
 export const rotuloTipo = (id, locale) => rotuloTag(`tipo:${id}`, locale)
 
+/** Preço médio em reais (`preco_centavos`), sem centavos. '' se não houver. */
+export function formatarPreco(centavos, locale = 'pt-BR') {
+  if (centavos === null || centavos === undefined || centavos === '') return ''
+  const n = Number(centavos)
+  if (!Number.isFinite(n) || n <= 0) return ''
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0
+  }).format(Math.round(n / 100))
+}
+
 /* -------------------------------------------------------------------------- */
 /* Preferências do cliente                                                     */
 /* -------------------------------------------------------------------------- */
@@ -221,8 +365,10 @@ export const rotuloTipo = (id, locale) => rotuloTag(`tipo:${id}`, locale)
 /**
  * Junta as respostas de todas as fichas do cliente num só objeto:
  * `{ acessorios: { metal: 'dourado', ... }, perfumes: {...}, coloracao: {...},
- *    visagismo: { estilo } }`. A ficha mais recente de cada tipo vence.
- * `fichas`: linhas de `diagnosticos` com `tipo`, `dados`, `estilo`, `criado_em`.
+ *    visagismo: { estilos, escuta, idade } }`. A ficha mais recente de cada
+ * tipo vence. `fichas`: linhas de `diagnosticos` com `tipo`, `dados`, `estilo`,
+ * `escuta` e `criado_em`. `escuta` vira um texto só, para a busca de palavras
+ * que indica produtos de beleza (queda, caspa, barba falhada...).
  */
 export function preferenciasDe(fichas) {
   const out = {}
@@ -236,6 +382,16 @@ export function preferenciasDe(fichas) {
     const alvo = (out[tipo] ||= {})
     if (tipo === 'visagismo') {
       if (f.estilo) alvo.estilos = [f.estilo]
+      const escuta = Array.isArray(f.escuta) ? f.escuta : []
+      if (escuta.length) {
+        alvo.escuta = escuta
+          .map(r => String(r?.resposta || ''))
+          .filter(Boolean)
+          .join(' \n ')
+        const idade = escuta.find(r => r?.chave === 'diag.e9')
+        const n = parseInt(String(idade?.resposta || ''), 10)
+        if (n > 0 && n < 120) alvo.idade = n
+      }
       continue
     }
     for (const r of Array.isArray(f.dados) ? f.dados : []) {
@@ -302,6 +458,73 @@ const ORDEM_FAIXA = {
   luxo: 3,
   nicho: 2.5
 }
+
+/** Palavras que a imagem deve transmitir → estilos do visagismo (roupas). */
+const PALAVRA_ESTILO = {
+  elegancia: ['elegante'],
+  sofisticacao: ['elegante'],
+  modernidade: ['criativo'],
+  autoridade: ['tradicional', 'dramatico'],
+  criatividade: ['criativo'],
+  simplicidade: ['natural'],
+  ousadia: ['dramatico', 'sexy'],
+  discricao: ['natural', 'tradicional'],
+  proximidade: ['natural', 'romantico'],
+  confianca: ['sexy', 'dramatico']
+}
+
+/** Peças que o cliente mais usa (vestimenta) → tipos de roupa e sapato. */
+const PECA_TIPO = {
+  camiseta: ['camiseta'],
+  camisa: ['camisa'],
+  polo: ['polo'],
+  jeans: ['jeans', 'calca'],
+  alfaiataria: ['alfaiataria', 'calca'],
+  bermuda: ['bermuda'],
+  blazer: ['blazer'],
+  jaqueta: ['jaqueta', 'malha'],
+  tenis: ['tenis'],
+  sapato: ['social', 'mocassim']
+}
+
+/** Investimento da vestimenta → faixa do catálogo. */
+const INVESTIMENTO_ROUPA = {
+  basico: 'acessivel',
+  moderado: 'intermediario',
+  alto: 'premium'
+}
+
+/**
+ * O que o cliente contou na escuta do visagismo → necessidade de beleza.
+ * Em português, inglês e espanhol, sem acento (o texto é normalizado).
+ */
+const QUEIXAS = [
+  [
+    /queda|caindo|cair o cabelo|entrada|calv|careca|ralo|hair loss|thinning|bald|caida|entradas/,
+    'queda'
+  ],
+  [/caspa|descama|dandruff|flak/, 'caspa'],
+  [/oleos|espinha|acne|cravo|brilhando|oily|grasa|graso|granos/, 'oleosidade'],
+  [
+    /resseca|cabelo seco|pele seca|barba seca|frizz|aspero|dry|resec/,
+    'ressecamento'
+  ],
+  [/cach|crespo|ondulad|curl|rizo|rizad|afro/, 'cachos'],
+  [/falh|barba rala|barba fina|nao cresce|patchy|despoblad/, 'barba_falhada'],
+  [/irrit|vermelh|sensivel|alergi|encravad|sensitive|razor|ardor/, 'sensivel'],
+  [
+    /ruga|envelhec|olheira|cansad|aparenta mais|wrinkle|aging|arruga|ojeras/,
+    'anti_idade'
+  ]
+]
+const ROTINA_CORRIDA =
+  /corrid|sem tempo|pouco tempo|pratic|rapid|busy|no time|prisa|poco tiempo/
+const FALA_DE_BARBA = /barba|beard/
+const tirarAcento = s =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 
 /** Palavras no "cheiro que não suporta" → família a evitar. */
 const ODEIA = [
@@ -463,6 +686,46 @@ export function pontuar(item, pref) {
     if (atuais && item.nome && atuais.includes(String(item.nome).toLowerCase()))
       pontos -= 3
     faixa(pe.investimento)
+  } else if (item.categoria === 'roupa' || item.categoria === 'sapato') {
+    const ve = pref.vestimenta || {}
+    // O estilo do visagismo é o que mais pesa: a peça nasce de um estilo.
+    const estilos = [...new Set(lista(vi.estilos).concat(lista(co.estilos)))]
+    estilos.forEach((e, i) => soma(e, i === 0 ? 4 : 2.5))
+    for (const p of lista(co.palavras))
+      for (const e of PALAVRA_ESTILO[p] || []) soma(e, 1)
+    const usa = new Set(lista(ve.pecas).flatMap(p => PECA_TIPO[p] || []))
+    if (usa.has(item.tipo)) {
+      pontos += 2
+      motivos.set(`tipo:${item.tipo}`, 2)
+    }
+    if (item.categoria === 'roupa') {
+      if (ve.caimento) soma(ve.caimento, 2)
+      if (lista(ve.disfarcar).includes('barriga')) soma('justo', -2)
+    }
+    ocasioes(co.ocasioes)
+    faixa(INVESTIMENTO_ROUPA[ve.investimento] || ve.investimento)
+  } else if (item.categoria === 'beleza') {
+    const texto = tirarAcento(vi.escuta)
+    for (const [re, tag] of QUEIXAS) if (re.test(texto)) soma(tag, 4)
+    if (vi.idade >= 35) soma('anti_idade', 1.5)
+    if (ROTINA_CORRIDA.test(texto)) soma('pratico', 2)
+    if (
+      FALA_DE_BARBA.test(texto) &&
+      ['oleo_barba', 'balm_barba', 'shampoo_barba'].includes(item.tipo)
+    ) {
+      pontos += 1.5
+      motivos.set(`tipo:${item.tipo}`, 1.5)
+    }
+    // Modelador: o acabamento acompanha o estilo.
+    for (const e of lista(vi.estilos).concat(lista(co.estilos))) {
+      if (['natural', 'criativo'].includes(e)) soma('fosco', 1.5)
+      if (['tradicional', 'elegante', 'sexy', 'dramatico'].includes(e))
+        soma('brilho', 1.5)
+    }
+    // Sem queixa nenhuma, o básico que todo homem deveria usar.
+    if (['protetor_solar', 'sabonete_facial', 'shampoo'].includes(item.tipo))
+      pontos += 1
+    faixa(ac.investimento || pe.investimento, 1.5)
   }
 
   return {
@@ -473,8 +736,18 @@ export function pontuar(item, pref) {
 
 /** Categorias indicadas para cada formulário. */
 export const CATEGORIAS_DO_FORM = {
+  visagismo: ['beleza'],
+  vestimenta: ['roupa', 'sapato'],
   acessorios: ['relogio', 'acessorio'],
   perfumes: ['perfume']
+}
+
+/** Categorias em que a variedade é de tipo (não de marca). */
+const DIVERSIDADE_POR_TIPO = {
+  acessorio: 4,
+  beleza: 6,
+  roupa: 3,
+  sapato: 3
 }
 
 /**
@@ -489,29 +762,30 @@ export function ranquear(itens, categoria, pref) {
 }
 
 /**
- * Os `n` melhores, evitando repetir o mesmo tipo de acessório (3 óculos
- * seguidos dizem pouco): quem repete o tipo perde pontos na escolha.
+ * Os `n` melhores, evitando repetir o mesmo tipo (3 óculos ou 3 shampoos
+ * seguidos dizem pouco) ou, em relógios e perfumes, a mesma marca: quem
+ * repete perde pontos na escolha.
  */
 export function indicar(itens, categoria, pref, n = 3) {
   const ranking = ranquear(itens, categoria, pref)
   const escolhidos = []
   const usados = {}
   const restantes = [...ranking]
+  const porTipo = categoria in DIVERSIDADE_POR_TIPO
+  const multa = DIVERSIDADE_POR_TIPO[categoria] || 1.5
+  const chaveDe = r => (porTipo ? r.item.tipo : r.item.marca)
   while (escolhidos.length < n && restantes.length) {
     let melhor = 0
     let melhorNota = -Infinity
     restantes.forEach((r, i) => {
-      const chave = categoria === 'acessorio' ? r.item.tipo : r.item.marca
-      const nota =
-        r.pontos - (usados[chave] || 0) * (categoria === 'acessorio' ? 4 : 1.5)
+      const nota = r.pontos - (usados[chaveDe(r)] || 0) * multa
       if (nota > melhorNota) {
         melhorNota = nota
         melhor = i
       }
     })
     const [r] = restantes.splice(melhor, 1)
-    const chave = categoria === 'acessorio' ? r.item.tipo : r.item.marca
-    usados[chave] = (usados[chave] || 0) + 1
+    usados[chaveDe(r)] = (usados[chaveDe(r)] || 0) + 1
     escolhidos.push(r)
   }
   return escolhidos
@@ -527,6 +801,7 @@ export function resumoItem(item, motivos = []) {
     faixa: item.faixa || '',
     imagem: item.imagem || '',
     link: item.link || '',
+    preco: item.preco_centavos ?? null,
     motivos: motivos.slice(0, 4)
   }
 }
