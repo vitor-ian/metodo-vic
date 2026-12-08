@@ -144,6 +144,22 @@
         <button
           type="button"
           role="tab"
+          :aria-selected="aba === 'visual'"
+          @click="abrirVisual"
+        >
+          {{ $t('painel.pag.abaVisual') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="aba === 'conteudo'"
+          @click="aba = 'conteudo'"
+        >
+          {{ $t('painel.pag.abaConteudo') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
           :aria-selected="aba === 'planos'"
           @click="aba = 'planos'"
         >
@@ -152,143 +168,508 @@
       </div>
 
       <!-- ============ Apresentação ============ -->
-      <div v-show="aba === 'apresentacao'" class="pg__apres">
+      <div v-show="aba !== 'planos'" class="pg__apres">
         <q-form class="pn-card pg__form" @submit="salvarPagina">
-          <div class="pg__foto">
-            <div class="pg__foto-img">
-              <img v-if="fotoUrl" :src="fotoUrl" alt="" />
-              <q-icon v-else name="portrait" size="40px" />
+          <div v-show="aba === 'apresentacao'" class="pg__grupo">
+            <div class="pg__foto">
+              <div class="pg__foto-img">
+                <img v-if="fotoUrl" :src="fotoUrl" alt="" />
+                <q-icon v-else name="portrait" size="40px" />
+              </div>
+              <div>
+                <strong>{{ $t('painel.pag.foto') }}</strong>
+                <p>{{ $t('painel.pag.fotoDica') }}</p>
+                <div class="pg__foto-acoes">
+                  <q-btn
+                    outline
+                    no-caps
+                    dense
+                    color="primary"
+                    class="pn-btn"
+                    icon="upload"
+                    :loading="subindoFoto"
+                    :label="
+                      pagina.foto
+                        ? $t('painel.pag.trocarFoto')
+                        : $t('painel.pag.enviarFoto')
+                    "
+                    @click="entradaFoto?.click()"
+                  />
+                  <q-btn
+                    v-if="pagina.foto"
+                    flat
+                    no-caps
+                    dense
+                    class="pn-btn"
+                    :label="$t('painel.comum.remover')"
+                    @click="pagina.foto = ''"
+                  />
+                </div>
+                <input
+                  ref="entradaFoto"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  @change="trocarFoto"
+                />
+              </div>
             </div>
-            <div>
-              <strong>{{ $t('painel.pag.foto') }}</strong>
-              <p>{{ $t('painel.pag.fotoDica') }}</p>
-              <div class="pg__foto-acoes">
-                <q-btn
-                  outline
-                  no-caps
+
+            <q-input
+              v-model="pagina.titulo"
+              outlined
+              :label="$t('painel.pag.campoTitulo')"
+              :hint="$t('painel.pag.campoTituloDica')"
+              maxlength="120"
+              counter
+            />
+            <q-input
+              v-model="pagina.subtitulo"
+              outlined
+              type="textarea"
+              autogrow
+              :label="$t('painel.pag.campoSub')"
+              maxlength="280"
+              counter
+            />
+            <q-input
+              v-model="pagina.sobre"
+              outlined
+              type="textarea"
+              autogrow
+              :label="$t('painel.pag.campoSobre')"
+              :hint="$t('painel.pag.campoSobreDica')"
+              maxlength="2000"
+              counter
+              input-style="min-height: 110px"
+            />
+            <div class="pg__numeros">
+              <q-input
+                v-model.number="pagina.anos"
+                outlined
+                dense
+                type="number"
+                min="0"
+                max="80"
+                :label="$t('painel.pag.anos')"
+              />
+              <q-input
+                v-model.number="pagina.atendidos"
+                outlined
+                dense
+                type="number"
+                min="0"
+                max="100000"
+                :label="$t('painel.pag.atendidos')"
+              />
+              <p class="pg__dica">{{ $t('painel.pag.numerosDica') }}</p>
+            </div>
+
+            <div class="pg__bloco">
+              <p class="pg__bloco-t">{{ $t('painel.pag.diferenciais') }}</p>
+              <div
+                v-for="(d, i) in pagina.diferenciais"
+                :key="i"
+                class="pg__dif"
+              >
+                <q-input
+                  v-model="d.titulo"
+                  outlined
                   dense
-                  color="primary"
-                  class="pn-btn"
-                  icon="upload"
-                  :loading="subindoFoto"
-                  :label="
-                    pagina.foto
-                      ? $t('painel.pag.trocarFoto')
-                      : $t('painel.pag.enviarFoto')
-                  "
-                  @click="entradaFoto?.click()"
+                  :label="$t('painel.pag.difTitulo')"
+                  maxlength="60"
+                />
+                <q-input
+                  v-model="d.texto"
+                  outlined
+                  dense
+                  :label="$t('painel.pag.difTexto')"
+                  maxlength="200"
                 />
                 <q-btn
-                  v-if="pagina.foto"
+                  flat
+                  round
+                  dense
+                  icon="close"
+                  :aria-label="$t('painel.comum.remover')"
+                  @click="pagina.diferenciais.splice(i, 1)"
+                />
+              </div>
+              <q-btn
+                v-if="pagina.diferenciais.length < 4"
+                flat
+                no-caps
+                dense
+                color="primary"
+                icon="add"
+                :label="$t('painel.pag.addDif')"
+                @click="pagina.diferenciais.push({ titulo: '', texto: '' })"
+              />
+            </div>
+          </div>
+
+          <!-- ============ Visual ============ -->
+          <div v-show="aba === 'visual'" class="pg__grupo">
+            <div class="pg__bloco">
+              <p class="pg__bloco-t">{{ $t('painel.pag.cor') }}</p>
+              <div class="pg__cores" role="radiogroup">
+                <button
+                  v-for="c in CORES_PAGINA"
+                  :key="c.id"
+                  type="button"
+                  role="radio"
+                  class="pg__cor"
+                  :class="{ 'pg__cor--on': pagina.cor === c.id }"
+                  :aria-checked="pagina.cor === c.id"
+                  @click="pagina.cor = c.id"
+                >
+                  <span :style="{ background: c.cor }" />
+                  {{ $t(`painel.pag.cores.${c.id}`) }}
+                </button>
+                <label
+                  class="pg__cor pg__cor--livre"
+                  :class="{ 'pg__cor--on': corLivre }"
+                >
+                  <span
+                    :style="{
+                      background: corLivre ? pagina.cor : corEscolhida
+                    }"
+                  >
+                    <input
+                      type="color"
+                      :value="corLivre ? pagina.cor : corEscolhida"
+                      :aria-label="$t('painel.pag.corLivre')"
+                      @input="e => (pagina.cor = e.target.value)"
+                    />
+                  </span>
+                  {{ $t('painel.pag.corLivre') }}
+                </label>
+              </div>
+              <div v-if="corLivre" class="pg__hex">
+                <q-input
+                  :model-value="pagina.cor"
+                  outlined
+                  dense
+                  maxlength="7"
+                  :label="$t('painel.pag.corHex')"
+                  :rules="[
+                    v =>
+                      /^#[0-9a-fA-F]{6}$/.test(v) ||
+                      $t('painel.pag.corHexInvalida')
+                  ]"
+                  @update:model-value="
+                    v =>
+                      (pagina.cor = String(v || '')
+                        .trim()
+                        .toLowerCase())
+                  "
+                />
+                <p class="pg__dica">
+                  {{
+                    $t('painel.pag.corDica', {
+                      tinta:
+                        tintaSobre(pagina.cor) === '#ffffff'
+                          ? $t('painel.pag.tintaBranca')
+                          : $t('painel.pag.tintaEscura')
+                    })
+                  }}
+                </p>
+              </div>
+            </div>
+
+            <div class="pg__bloco">
+              <p class="pg__bloco-t">{{ $t('painel.pag.fonte') }}</p>
+              <div class="pg__opcoes pg__opcoes--fontes" role="radiogroup">
+                <button
+                  v-for="f in FONTES_PAGINA"
+                  :key="f.id"
+                  type="button"
+                  role="radio"
+                  class="pg__opcao"
+                  :aria-checked="pagina.fonte === f.id"
+                  @click="pagina.fonte = f.id"
+                >
+                  <span
+                    class="pg__fonte-amostra"
+                    :style="{
+                      fontFamily: f.titulo,
+                      fontWeight: f.peso,
+                      letterSpacing: f.espaco,
+                      textTransform: f.caixaAlta ? 'uppercase' : 'none'
+                    }"
+                    >{{ $t('painel.pag.fonteAmostra') }}</span
+                  >
+                  <strong>{{ $t(`painel.pag.fontes.${f.id}`) }}</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="pg__bloco pg__bloco--duplo">
+              <div>
+                <p class="pg__bloco-t">{{ $t('painel.pag.tema') }}</p>
+                <div class="pg__opcoes" role="radiogroup">
+                  <button
+                    v-for="tm in ['escuro', 'claro']"
+                    :key="tm"
+                    type="button"
+                    role="radio"
+                    class="pg__opcao pg__opcao--tema"
+                    :aria-checked="pagina.tema === tm"
+                    @click="pagina.tema = tm"
+                  >
+                    <span class="pg__tema" :class="`pg__tema--${tm}`">
+                      <i
+                        :style="{
+                          background: corDaPagina(pagina.cor).original
+                        }"
+                      />
+                    </span>
+                    <strong>{{ $t(`painel.pag.temas.${tm}`) }}</strong>
+                  </button>
+                </div>
+              </div>
+              <div>
+                <p class="pg__bloco-t">{{ $t('painel.pag.botoes') }}</p>
+                <div class="pg__opcoes" role="radiogroup">
+                  <button
+                    v-for="b in ['redondo', 'reto']"
+                    :key="b"
+                    type="button"
+                    role="radio"
+                    class="pg__opcao pg__opcao--tema"
+                    :aria-checked="pagina.botoes === b"
+                    @click="pagina.botoes = b"
+                  >
+                    <span class="pg__botao" :class="`pg__botao--${b}`" />
+                    <strong>{{ $t(`painel.pag.formas.${b}`) }}</strong>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pg__bloco">
+              <p class="pg__bloco-t">{{ $t('painel.pag.secoes') }}</p>
+              <p class="pg__dica">{{ $t('painel.pag.secoesDica') }}</p>
+              <div class="pg__secoes">
+                <q-toggle
+                  v-for="sc in SECOES_PAGINA"
+                  :key="sc"
+                  :model-value="pagina.secoes[sc] !== false"
+                  color="primary"
+                  :label="$t(`painel.pag.secao.${sc}`)"
+                  @update:model-value="v => (pagina.secoes[sc] = v)"
+                />
+                <q-toggle
+                  v-model="pagina.avaliacoes"
+                  color="primary"
+                  :label="$t('painel.pag.mostrarAval')"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ Conteúdo ============ -->
+          <div v-show="aba === 'conteudo'" class="pg__grupo">
+            <div class="pg__bloco">
+              <div class="pg__bloco-cab">
+                <div>
+                  <p class="pg__bloco-t">{{ $t('painel.pag.adTitulo') }}</p>
+                  <p class="pg__dica">{{ $t('painel.pag.adDica') }}</p>
+                </div>
+                <q-btn
+                  v-if="pagina.antes_depois.length < 8"
                   flat
                   no-caps
                   dense
-                  class="pn-btn"
-                  :label="$t('painel.comum.remover')"
-                  @click="pagina.foto = ''"
+                  color="primary"
+                  icon="add"
+                  :label="$t('painel.pag.adAdd')"
+                  @click="
+                    pagina.antes_depois.push({
+                      antes: '',
+                      depois: '',
+                      legenda: ''
+                    })
+                  "
+                />
+              </div>
+              <p v-if="!pagina.antes_depois.length" class="pg__vazio">
+                {{ $t('painel.pag.adVazio') }}
+              </p>
+              <div
+                v-for="(a, i) in pagina.antes_depois"
+                :key="`ad-${i}`"
+                class="pg__ad"
+              >
+                <button
+                  v-for="lado in ['antes', 'depois']"
+                  :key="lado"
+                  type="button"
+                  class="pg__ad-slot"
+                  :aria-label="$t(`painel.pag.ad.${lado}`)"
+                  @click="escolherImagem(a, lado)"
+                >
+                  <img v-if="a[lado]" :src="urlDaFoto(a[lado])" alt="" />
+                  <q-spinner
+                    v-else-if="subindoAd === `${i}-${lado}`"
+                    size="22px"
+                  />
+                  <q-icon v-else name="add_photo_alternate" size="24px" />
+                  <span>{{ $t(`painel.pag.ad.${lado}`) }}</span>
+                </button>
+                <q-input
+                  v-model="a.legenda"
+                  outlined
+                  dense
+                  maxlength="120"
+                  class="pg__ad-legenda"
+                  :label="$t('painel.pag.adLegenda')"
+                />
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="close"
+                  :aria-label="$t('painel.comum.remover')"
+                  @click="pagina.antes_depois.splice(i, 1)"
                 />
               </div>
               <input
-                ref="entradaFoto"
+                ref="entradaAd"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 hidden
-                @change="trocarFoto"
+                @change="subirImagemAd"
               />
             </div>
-          </div>
 
-          <q-input
-            v-model="pagina.titulo"
-            outlined
-            :label="$t('painel.pag.campoTitulo')"
-            :hint="$t('painel.pag.campoTituloDica')"
-            maxlength="120"
-            counter
-          />
-          <q-input
-            v-model="pagina.subtitulo"
-            outlined
-            type="textarea"
-            autogrow
-            :label="$t('painel.pag.campoSub')"
-            maxlength="280"
-            counter
-          />
-          <q-input
-            v-model="pagina.sobre"
-            outlined
-            type="textarea"
-            autogrow
-            :label="$t('painel.pag.campoSobre')"
-            :hint="$t('painel.pag.campoSobreDica')"
-            maxlength="2000"
-            counter
-            input-style="min-height: 110px"
-          />
-
-          <div class="pg__bloco">
-            <p class="pg__bloco-t">{{ $t('painel.pag.diferenciais') }}</p>
-            <div v-for="(d, i) in pagina.diferenciais" :key="i" class="pg__dif">
-              <q-input
-                v-model="d.titulo"
-                outlined
-                dense
-                :label="$t('painel.pag.difTitulo')"
-                maxlength="60"
-              />
-              <q-input
-                v-model="d.texto"
-                outlined
-                dense
-                :label="$t('painel.pag.difTexto')"
-                maxlength="200"
-              />
-              <q-btn
-                flat
-                round
-                dense
-                icon="close"
-                :aria-label="$t('painel.comum.remover')"
-                @click="pagina.diferenciais.splice(i, 1)"
-              />
-            </div>
-            <q-btn
-              v-if="pagina.diferenciais.length < 4"
-              flat
-              no-caps
-              dense
-              color="primary"
-              icon="add"
-              :label="$t('painel.pag.addDif')"
-              @click="pagina.diferenciais.push({ titulo: '', texto: '' })"
-            />
-          </div>
-
-          <div class="pg__bloco">
-            <p class="pg__bloco-t">{{ $t('painel.pag.cor') }}</p>
-            <div class="pg__cores" role="radiogroup">
-              <button
-                v-for="c in CORES_PAGINA"
-                :key="c.id"
-                type="button"
-                role="radio"
-                class="pg__cor"
-                :class="{ 'pg__cor--on': pagina.cor === c.id }"
-                :aria-checked="pagina.cor === c.id"
-                @click="pagina.cor = c.id"
+            <div class="pg__bloco">
+              <div class="pg__bloco-cab">
+                <div>
+                  <p class="pg__bloco-t">{{ $t('painel.pag.depoTitulo') }}</p>
+                  <p class="pg__dica">{{ $t('painel.pag.depoDica') }}</p>
+                </div>
+                <q-btn
+                  v-if="pagina.depoimentos.length < 10"
+                  flat
+                  no-caps
+                  dense
+                  color="primary"
+                  icon="add"
+                  :label="$t('painel.pag.depoAdd')"
+                  @click="
+                    pagina.depoimentos.push({
+                      nome: '',
+                      detalhe: '',
+                      texto: ''
+                    })
+                  "
+                />
+              </div>
+              <div
+                v-for="(d, i) in pagina.depoimentos"
+                :key="`dp-${i}`"
+                class="pg__item"
               >
-                <span :style="{ background: c.cor }" />
-                {{ $t(`painel.pag.cores.${c.id}`) }}
-              </button>
+                <div class="pg__item-linha">
+                  <q-input
+                    v-model="d.nome"
+                    outlined
+                    dense
+                    maxlength="60"
+                    :label="$t('painel.pag.depoNome')"
+                  />
+                  <q-input
+                    v-model="d.detalhe"
+                    outlined
+                    dense
+                    maxlength="60"
+                    :label="$t('painel.pag.depoDetalhe')"
+                  />
+                  <q-btn
+                    flat
+                    round
+                    dense
+                    icon="close"
+                    :aria-label="$t('painel.comum.remover')"
+                    @click="pagina.depoimentos.splice(i, 1)"
+                  />
+                </div>
+                <q-input
+                  v-model="d.texto"
+                  outlined
+                  dense
+                  type="textarea"
+                  autogrow
+                  maxlength="500"
+                  :label="$t('painel.pag.depoTexto')"
+                />
+              </div>
+            </div>
+
+            <div class="pg__bloco">
+              <div class="pg__bloco-cab">
+                <div>
+                  <p class="pg__bloco-t">{{ $t('painel.pag.faqTitulo') }}</p>
+                  <p class="pg__dica">{{ $t('painel.pag.faqDica') }}</p>
+                </div>
+                <q-btn
+                  v-if="pagina.faq.length < 10"
+                  flat
+                  no-caps
+                  dense
+                  color="primary"
+                  icon="add"
+                  :label="$t('painel.pag.faqAdd')"
+                  @click="pagina.faq.push({ p: '', r: '' })"
+                />
+              </div>
+              <div
+                v-for="(f, i) in pagina.faq"
+                :key="`fq-${i}`"
+                class="pg__item"
+              >
+                <div class="pg__item-linha pg__item-linha--1">
+                  <q-input
+                    v-model="f.p"
+                    outlined
+                    dense
+                    maxlength="160"
+                    :label="$t('painel.pag.faqPergunta')"
+                  />
+                  <q-btn
+                    flat
+                    round
+                    dense
+                    icon="close"
+                    :aria-label="$t('painel.comum.remover')"
+                    @click="pagina.faq.splice(i, 1)"
+                  />
+                </div>
+                <q-input
+                  v-model="f.r"
+                  outlined
+                  dense
+                  type="textarea"
+                  autogrow
+                  maxlength="700"
+                  :label="$t('painel.pag.faqResposta')"
+                />
+              </div>
+            </div>
+
+            <div class="pg__bloco">
+              <p class="pg__bloco-t">{{ $t('painel.pag.fechoTitulo') }}</p>
+              <q-input
+                v-model="pagina.fecho"
+                outlined
+                dense
+                maxlength="120"
+                :placeholder="$t('vitrine.fechoTitulo')"
+                :hint="$t('painel.pag.fechoDica')"
+              />
             </div>
           </div>
-
-          <q-toggle
-            v-model="pagina.avaliacoes"
-            color="primary"
-            :label="$t('painel.pag.mostrarAval')"
-          />
 
           <div class="pg__salvar">
             <q-btn
@@ -312,8 +693,10 @@
 
         <!-- Prévia viva do topo da página -->
         <aside
+          v-show="aba !== 'conteudo'"
           class="pg__previa"
-          :style="estiloDaCor(pagina.cor)"
+          :class="`pg__previa--${pagina.tema}`"
+          :style="estiloDaVitrine(pagina)"
           aria-hidden="true"
         >
           <p class="pg__previa-r">{{ $t('painel.pag.previaRotulo') }}</p>
@@ -326,12 +709,17 @@
               <div>
                 <p class="pg__mini-h">{{ pagina.titulo || '—' }}</p>
                 <p class="pg__mini-s">{{ pagina.subtitulo }}</p>
-                <span class="pg__mini-btn">{{ $t('vitrine.verPlanos') }}</span>
+                <span class="pg__mini-btn">{{
+                  $t('vitrine.verPlanos', {}, { locale: 'pt-BR' })
+                }}</span>
               </div>
               <div class="pg__mini-foto">
                 <img v-if="fotoUrl" :src="fotoUrl" alt="" />
                 <span v-else>{{ iniciais }}</span>
               </div>
+            </div>
+            <div class="pg__mini-faixa">
+              {{ $t('painel.pag.previaFaixa') }}
             </div>
           </div>
         </aside>
@@ -631,10 +1019,14 @@ import { useI18n } from 'vue-i18n'
 import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { moeda, linkDaPagina } from '@/config/site.js'
-import { todosFormularios, formularioPorId, tr } from '@/data/formularios.js'
+import { todosFormularios, formulariosAtuais, tr } from '@/data/formularios.js'
 import {
   CORES_PAGINA,
-  estiloDaCor,
+  FONTES_PAGINA,
+  SECOES_PAGINA,
+  carregarFonte,
+  corDaPagina,
+  estiloDaVitrine,
   paginaCompleta,
   urlDaFoto,
   enviarFotoDaPagina,
@@ -642,6 +1034,7 @@ import {
   prontaParaAtivar
 } from '@/composables/usePagina.js'
 import { mensagemDeErro } from '@/utils/erros.js'
+import { tintaSobre } from '@/utils/cor.js'
 
 const $q = useQuasar()
 const { t, locale } = useI18n()
@@ -666,8 +1059,58 @@ function copiaDaPagina() {
     sobre: p.sobre,
     foto: p.foto || '',
     cor: p.cor || 'vinho',
+    fonte: p.fonte || 'impacto',
+    tema: p.tema || 'escuro',
+    botoes: p.botoes || 'redondo',
+    secoes: { ...p.secoes },
     avaliacoes: p.avaliacoes !== false,
-    diferenciais: (p.diferenciais || []).map(d => ({ ...d }))
+    diferenciais: (p.diferenciais || []).map(d => ({ ...d })),
+    antes_depois: (p.antes_depois || []).map(a => ({ ...a })),
+    depoimentos: (p.depoimentos || []).map(d => ({ ...d })),
+    faq: (p.faq || []).map(f => ({ ...f })),
+    fecho: p.fecho || '',
+    anos: p.anos || null,
+    atendidos: p.atendidos || null
+  }
+}
+
+/** Número inteiro entre 0 e `max`, ou nulo (o campo some da página). */
+function limitar(v, max) {
+  const n = Math.round(Number(v))
+  return Number.isFinite(n) && n > 0 ? Math.min(n, max) : null
+}
+
+/** Cor fora dos tons prontos (hex livre). */
+const corLivre = computed(() => !CORES_PAGINA.some(c => c.id === pagina.cor))
+const corEscolhida = computed(() => corDaPagina(pagina.cor).original)
+
+/** As fontes só baixam quando a aba Visual abre. */
+function abrirVisual() {
+  aba.value = 'visual'
+  for (const f of FONTES_PAGINA) carregarFonte(f.id)
+}
+carregarFonte(pagina.fonte)
+
+// ---- antes e depois: um input de arquivo para todos os quadros
+const entradaAd = ref(null)
+const subindoAd = ref('')
+let alvoAd = null
+function escolherImagem(item, lado) {
+  alvoAd = { item, lado }
+  entradaAd.value?.click()
+}
+async function subirImagemAd(ev) {
+  const arquivo = ev.target.files?.[0]
+  ev.target.value = ''
+  if (!arquivo || !alvoAd) return
+  const { item, lado } = alvoAd
+  subindoAd.value = `${pagina.antes_depois.indexOf(item)}-${lado}`
+  try {
+    item[lado] = await enviarFotoDaPagina(auth.perfil.id, arquivo)
+  } catch {
+    $q.notify({ type: 'negative', message: t('painel.pag.fotoErro') })
+  } finally {
+    subindoAd.value = ''
   }
 }
 
@@ -687,7 +1130,7 @@ const feitas = computed(() => obrigatorias.value.filter(p => p.ok).length)
 const pronta = computed(() => prontaParaAtivar(auth.perfil, planos.value))
 
 function formsDe(p) {
-  return (p.formularios || []).map(id => formularioPorId[id]).filter(Boolean)
+  return formulariosAtuais(p.formularios)
 }
 
 /** Cada pendência leva para onde ela se resolve. */
@@ -733,10 +1176,34 @@ async function salvarPagina() {
         sobre: pagina.sobre.trim(),
         foto: pagina.foto,
         cor: pagina.cor,
+        fonte: pagina.fonte,
+        tema: pagina.tema,
+        botoes: pagina.botoes,
+        secoes: pagina.secoes,
         avaliacoes: pagina.avaliacoes,
         diferenciais: pagina.diferenciais
           .map(d => ({ titulo: d.titulo.trim(), texto: d.texto.trim() }))
           .filter(d => d.titulo),
+        antes_depois: pagina.antes_depois
+          .filter(a => a.antes && a.depois)
+          .map(a => ({
+            antes: a.antes,
+            depois: a.depois,
+            legenda: (a.legenda || '').trim()
+          })),
+        depoimentos: pagina.depoimentos
+          .map(d => ({
+            nome: (d.nome || '').trim(),
+            detalhe: (d.detalhe || '').trim(),
+            texto: (d.texto || '').trim()
+          }))
+          .filter(d => d.texto),
+        faq: pagina.faq
+          .map(f => ({ p: (f.p || '').trim(), r: (f.r || '').trim() }))
+          .filter(f => f.p && f.r),
+        fecho: pagina.fecho.trim(),
+        anos: limitar(pagina.anos, 80),
+        atendidos: limitar(pagina.atendidos, 100000),
         revisada: true
       }
     })
@@ -843,7 +1310,9 @@ function editar(p) {
     preco: p ? (p.preco_centavos / 100).toFixed(2).replace('.', ',') : '',
     parcelas: p?.parcelas || 1,
     itens: [...(p?.itens || [])],
-    formularios: [...(p?.formularios || ['visagismo'])],
+    formularios: p
+      ? formulariosAtuais(p.formularios).map(f => f.id)
+      : ['visagismo'],
     destaque: !!p?.destaque,
     ativo: p ? p.ativo : true
   })
@@ -1201,25 +1670,29 @@ onMounted(carregarPlanos)
 .pg__mini {
   border-radius: 16px;
   overflow: hidden;
-  background: #0b0b0c;
-  color: #fff;
+  background: var(--vt-bg);
+  color: var(--vt-ink);
   box-shadow: var(--pn-shadow-hover);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
 }
 .pg__mini-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0.6rem 0.9rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: var(--font-display);
+  border-bottom: 1px solid var(--vt-linha);
+  font-family: var(--vt-titulo);
+  font-weight: var(--vt-titulo-peso);
+  text-transform: var(--vt-titulo-caixa);
   font-size: 0.85rem;
-  text-transform: uppercase;
 }
 .pg__mini-bar i {
   width: 44px;
   height: 14px;
-  border-radius: 999px;
-  background: var(--mv-green);
+  border-radius: var(--vt-raio);
+  background: var(--vt-cor);
 }
 .pg__mini-heroi {
   display: grid;
@@ -1230,17 +1703,20 @@ onMounted(carregarPlanos)
 }
 .pg__mini-h {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--vt-titulo);
+  font-weight: var(--vt-titulo-peso);
+  letter-spacing: var(--vt-titulo-espaco);
+  text-transform: var(--vt-titulo-caixa);
   font-size: 1.45rem;
-  line-height: 0.95;
-  text-transform: uppercase;
+  line-height: 1.02;
   overflow-wrap: anywhere;
 }
 .pg__mini-s {
   margin: 0.5rem 0 0;
+  font-family: var(--vt-texto);
   font-size: 0.68rem;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--vt-soft);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -1250,26 +1726,309 @@ onMounted(carregarPlanos)
   display: inline-block;
   margin-top: 0.75rem;
   padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: var(--mv-green);
+  border-radius: var(--vt-raio);
+  background: var(--vt-cor);
+  color: var(--vt-cor-tinta);
   font-family: var(--font-heavy);
   font-weight: 800;
   font-size: 0.62rem;
 }
 .pg__mini-foto {
   aspect-ratio: 4 / 5;
-  border-radius: 3px;
+  border-radius: calc(var(--vt-raio-card) / 2);
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: var(--mv-green);
-  font-family: var(--font-display);
+  background: var(--vt-sup);
+  color: var(--vt-acc);
+  font-family: var(--vt-titulo);
   font-size: 2rem;
 }
 .pg__mini-foto img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.pg__mini-faixa {
+  padding: 0.45rem 0.9rem;
+  background: var(--vt-cor);
+  color: var(--vt-cor-tinta);
+  font-family: var(--vt-titulo);
+  font-weight: var(--vt-titulo-peso);
+  text-transform: var(--vt-titulo-caixa);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* ---- grupos do formulário (apresentação, visual, conteúdo) ---- */
+.pg__grupo {
+  display: grid;
+  gap: 0.6rem;
+}
+.pg__bloco + .pg__bloco {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--mv-line);
+}
+.pg__bloco-cab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 1rem;
+}
+@media (max-width: 600px) {
+  .pg__bloco-cab {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+.pg__numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 160px)) minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .pg__numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pg__numeros .pg__dica {
+    grid-column: 1 / -1;
+  }
+}
+.pg__dica {
+  margin: 0.1rem 0 0.25rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--mv-muted);
+}
+.pg__vazio {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--mv-line-strong);
+  border-radius: 12px;
+  font-size: 0.88rem;
+  color: var(--mv-muted);
+  text-align: center;
+}
+.pg__cor--livre {
+  position: relative;
+}
+.pg__cor--livre span {
+  position: relative;
+  overflow: hidden;
+  background-image: conic-gradient(
+    #e63946,
+    #f4a261,
+    #e9c46a,
+    #2a9d8f,
+    #457b9d,
+    #8338ec,
+    #e63946
+  );
+}
+.pg__cor--livre input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pg__cor--livre:focus-within {
+  outline: 2px solid var(--mv-hl);
+  outline-offset: 2px;
+}
+.pg__hex {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  margin-top: 0.4rem;
+}
+.pg__opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pg__opcoes--fontes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+}
+.pg__opcao {
+  appearance: none;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--mv-line-strong);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.pg__opcao:hover {
+  border-color: var(--mv-ink);
+}
+.pg__opcao[aria-checked='true'] {
+  border-color: var(--mv-ink);
+  box-shadow: inset 0 0 0 1px var(--mv-ink);
+}
+.pg__opcao:focus-visible {
+  outline: 2px solid var(--mv-hl);
+  outline-offset: 2px;
+}
+.pg__opcao strong {
+  font-family: var(--font-heavy);
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--mv-muted);
+}
+.pg__opcao[aria-checked='true'] strong {
+  color: var(--mv-ink);
+}
+.pg__fonte-amostra {
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--mv-ink);
+}
+.pg__opcao--tema {
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.pg__tema {
+  position: relative;
+  width: 38px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--mv-line-strong);
+}
+.pg__tema--escuro {
+  background: #0b0b0c;
+}
+.pg__tema--claro {
+  background: #fff;
+}
+.pg__tema i {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+}
+.pg__botao {
+  width: 38px;
+  height: 18px;
+  background: var(--mv-ink);
+}
+.pg__botao--redondo {
+  border-radius: 999px;
+}
+.pg__botao--reto {
+  border-radius: 3px;
+}
+.pg__bloco--duplo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.pg__secoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.15rem 1rem;
+}
+.pg__ad {
+  display: grid;
+  grid-template-columns: 92px 92px minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem;
+  border: 1px solid var(--mv-line);
+  border-radius: 14px;
+}
+.pg__ad-slot {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.2rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px dashed var(--mv-line-strong);
+  border-radius: 10px;
+  background: var(--mv-surface);
+  color: var(--mv-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pg__ad-slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pg__ad-slot img + span {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+}
+.pg__ad-slot:hover {
+  border-color: var(--mv-ink);
+}
+.pg__ad-slot:focus-visible {
+  outline: 2px solid var(--mv-hl);
+  outline-offset: 2px;
+}
+.pg__item {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--mv-line);
+  border-radius: 14px;
+}
+.pg__item-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.pg__item-linha--1 {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (max-width: 600px) {
+  .pg__ad {
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .pg__ad-legenda {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .pg__item-linha,
+  .pg__bloco--duplo,
+  .pg__hex {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg__mini,
+  .pg__opcao {
+    transition: none;
+  }
 }
 @media (max-width: 1100px) {
   .pg__apres {

@@ -5,10 +5,21 @@
 export const SUPABASE_URL = import.meta.env.QCLI_SUPABASE_URL || ''
 export const SUPABASE_KEY = import.meta.env.QCLI_SUPABASE_KEY || ''
 
-/** Endereço público: base do link do formulário e rodapé do PDF. */
+/** Domínio oficial, usado no build de produção se QCLI_SITE_URL faltar. */
+const DOMINIO = 'https://www.metodovic.com'
+
+/**
+ * Endereço público: base dos links (formulários, página, pedido, avaliação)
+ * e rodapé do PDF. Em desenvolvimento, sem QCLI_SITE_URL, usa o endereço
+ * aberto no navegador (http://localhost:...).
+ */
 export const SITE_URL = (
   import.meta.env.QCLI_SITE_URL ||
-  (typeof window !== 'undefined' ? window.location.origin : '')
+  (import.meta.env.PROD
+    ? DOMINIO
+    : typeof window !== 'undefined'
+      ? window.location.origin
+      : '')
 ).replace(/\/$/, '')
 
 /** Bucket das fotos e referências (ver a migration). */
@@ -27,8 +38,11 @@ export function linkDaAvaliacao(slug, diagnosticoId = '') {
   return diagnosticoId ? `${base}?d=${diagnosticoId}` : base
 }
 
-/** Bucket público da foto da página do barbeiro. */
+/** Bucket público das imagens da página do barbeiro. */
 export const BUCKET_VITRINE = 'vitrine'
+
+/** Bucket público das fotos do catálogo (só o admin envia). */
+export const BUCKET_CATALOGO = 'catalogo'
 
 /** A página do barbeiro, com os planos: /<slug> */
 export function linkDaPagina(slug) {

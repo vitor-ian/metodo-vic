@@ -16,3 +16,21 @@ export function linkWhatsapp(numero, texto = '') {
   if (!n) return ''
   return `https://wa.me/${n}${texto ? `?text=${encodeURIComponent(texto)}` : ''}`
 }
+
+/**
+ * Número para exibir: brasileiro vira "(11) 99123-4567"; estrangeiro fica
+ * "+351 912345678". O que não der para reconhecer volta como veio.
+ */
+export function telefoneLegivel(numero) {
+  const n = numeroWhatsapp(numero)
+  if (!n) return String(numero || '')
+  const br = n.startsWith('55') && (n.length === 12 || n.length === 13)
+  if (!br)
+    return String(numero).trim().startsWith('+')
+      ? String(numero).trim()
+      : `+${n}`
+  const ddd = n.slice(2, 4)
+  const resto = n.slice(4)
+  const corte = resto.length - 4
+  return `(${ddd}) ${resto.slice(0, corte)}-${resto.slice(corte)}`
+}

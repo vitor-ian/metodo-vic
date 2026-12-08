@@ -3,6 +3,8 @@
  * idioma do painel. O que não estiver mapeado cai na mensagem genérica.
  */
 const MAPA = [
+  ['cadastro_aprovado', 'cadastroAprovado'],
+  ['pagina_invalida', 'paginaInvalida'],
   ['Invalid login credentials', 'credenciais'],
   ['Email not confirmed', 'naoConfirmado'],
   ['User already registered', 'jaExiste'],

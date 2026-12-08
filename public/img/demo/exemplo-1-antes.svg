@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-label="Ilustração de exemplo (antes)">
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2522"/><stop offset="1" stop-color="#151211"/></linearGradient>
+    <radialGradient id="l" cx=".3" cy=".25" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#f)"/>
+  <rect width="800" height="1000" fill="url(#l)"/>
+  <path d="M170 1000 Q190 760 400 730 Q610 760 630 1000 Z" fill="#3b3631"/>
+  
+  <rect x="360" y="580" width="80" height="170" rx="30" fill="#a8754f"/>
+  <g fill="#c99470"><ellipse cx="400" cy="445" rx="100" ry="160"/><ellipse cx="292" cy="455" rx="20" ry="34"/><ellipse cx="508" cy="455" rx="20" ry="34"/></g>
+  <path d="M352 432 q18 -10 36 0 M412 432 q18 -10 36 0" stroke="#1d1613" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <circle cx="370" cy="455" r="6" fill="#1a1412"/><circle cx="430" cy="455" r="6" fill="#1a1412"/>
+  <path d="M398 470 q-10 36 6 42" stroke="#a8754f" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M380 548 q20 4 40 0" stroke="#5b2f27" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M280 430 Q260 250 400 215 Q540 245 525 430 Q520 360 500 335 Q470 300 430 318 Q400 290 360 312 Q320 300 300 350 Q285 380 280 430 Z" fill="#1d1613"/>
+  <path d="M300 330 Q330 270 380 300 Q420 250 470 300 Q500 280 515 330" fill="none" stroke="#1d1613" stroke-width="22" stroke-linecap="round"/>
+  <path d="M308 480 Q300 610 400 660 Q500 610 492 480 Q480 600 400 612 Q320 600 308 480 Z" fill="#1d1613" opacity=".7"/>
+  <path d="M330 590 l-8 14 M350 610 l-4 16 M450 610 l4 16 M470 590 l8 14 M400 640 l0 18" stroke="#1d1613" stroke-width="5" opacity=".7"/>
+  <text x="400" y="960" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="22" letter-spacing="3" fill="#ffffff" fill-opacity=".45">ILUSTRAÇÃO DE EXEMPLO</text>
+</svg>

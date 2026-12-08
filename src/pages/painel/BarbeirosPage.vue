@@ -41,6 +41,11 @@
         :label="$t('painel.barb.abaAtivos', { n: contagem.ativos })"
       />
       <q-tab
+        v-if="contagem.recusados"
+        name="recusados"
+        :label="$t('painel.barb.abaRecusados', { n: contagem.recusados })"
+      />
+      <q-tab
         name="todos"
         :label="$t('painel.barb.abaTodos', { n: lista.length })"
       />
@@ -79,7 +84,13 @@
             <span v-if="b.papel === 'admin'" class="bb-tag bb-tag--admin">
               {{ $t('painel.barb.tagAdmin') }}
             </span>
-            <span v-if="!b.ativo" class="bb-tag bb-tag--pend">
+            <span
+              v-if="!b.ativo && b.recusado_em"
+              class="bb-tag bb-tag--recusado"
+            >
+              {{ $t('painel.barb.tagRecusado', { data: data(b.recusado_em) }) }}
+            </span>
+            <span v-else-if="!b.ativo" class="bb-tag bb-tag--pend">
               {{
                 b.aprovado_em
                   ? $t('painel.barb.tagDesativado')
@@ -93,7 +104,8 @@
           <div class="bb-meta">
             <span><q-icon name="mail" size="14px" /> {{ b.email }}</span>
             <span v-if="b.whatsapp">
-              <q-icon name="phone" size="14px" /> {{ b.whatsapp }}
+              <q-icon name="phone" size="14px" />
+              {{ telefoneLegivel(b.whatsapp) }}
             </span>
             <span v-if="b.cidade">
               <q-icon name="place" size="14px" /> {{ b.cidade }}
@@ -131,12 +143,28 @@
 
         <div class="bb-acoes">
           <q-btn
+            v-if="!b.ativo && !b.recusado_em && !b.aprovado_em"
+            outline
+            no-caps
+            color="negative"
+            class="pn-btn"
+            :label="$t('painel.barb.recusar')"
+            :disable="salvando === b.id"
+            @click="confirmarRecusa(b)"
+          />
+          <q-btn
             v-if="!b.ativo"
             unelevated
             no-caps
             color="primary"
             class="pn-btn"
-            :label="$t('painel.barb.aprovar')"
+            :label="
+              b.recusado_em
+                ? $t('painel.barb.reconsiderar')
+                : b.aprovado_em
+                  ? $t('painel.barb.reativar')
+                  : $t('painel.barb.aprovar')
+            "
             :loading="salvando === b.id"
             @click="
               alterar(
@@ -232,6 +260,19 @@
                     </q-item-section>
                     <q-item-section>{{
                       $t('painel.barb.desativar')
+                    }}</q-item-section>
+                  </q-item>
+                  <q-item
+                    v-if="!b.ativo && !b.aprovado_em"
+                    clickable
+                    class="text-negative"
+                    @click="confirmarExcluir(b)"
+                  >
+                    <q-item-section avatar>
+                      <q-icon name="delete_forever" color="negative" />
+                    </q-item-section>
+                    <q-item-section>{{
+                      $t('painel.barb.excluir')
                     }}</q-item-section>
                   </q-item>
                 </template>
@@ -346,6 +387,7 @@ import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { SITE_URL, linkDoFormulario } from '@/config/site.js'
 import { mensagemDeErro } from '@/utils/erros.js'
+import { telefoneLegivel } from '@/utils/whatsapp.js'
 
 const $q = useQuasar()
 const { t, locale } = useI18n()
@@ -359,9 +401,13 @@ const convite = ref(false)
 const edicao = reactive({ aberta: false })
 const linkCadastro = `${SITE_URL}/cadastro`
 
+/** Esperando aprovação: nem ativo, nem recusado. */
+const pendente = b => !b.ativo && !b.recusado_em
+
 const contagem = computed(() => ({
-  pendentes: lista.value.filter(b => !b.ativo).length,
-  ativos: lista.value.filter(b => b.ativo).length
+  pendentes: lista.value.filter(pendente).length,
+  ativos: lista.value.filter(b => b.ativo).length,
+  recusados: lista.value.filter(b => !b.ativo && b.recusado_em).length
 }))
 
 // Abre direto nos pendentes quando há alguém esperando.
@@ -372,10 +418,12 @@ const filtrados = computed(() => {
   return lista.value
     .filter(b =>
       aba.value === 'pendentes'
-        ? !b.ativo
+        ? pendente(b)
         : aba.value === 'ativos'
           ? b.ativo
-          : true
+          : aba.value === 'recusados'
+            ? !b.ativo && b.recusado_em
+            : true
     )
     .filter(
       b =>
@@ -466,6 +514,55 @@ function confirmarDesativar(b) {
       label: t('painel.barb.desativar')
     }
   }).onOk(() => alterar(b, { ativo: false }, t('painel.barb.desativado')))
+}
+
+/** Recusar: a pessoa continua com a conta, mas vê o aviso e não entra no painel. */
+function confirmarRecusa(b) {
+  $q.dialog({
+    title: t('painel.barb.recusarTitulo'),
+    message: t('painel.barb.recusarTexto', { nome: b.nome || b.email }),
+    cancel: { flat: true, noCaps: true, label: t('painel.comum.cancelar') },
+    ok: {
+      unelevated: true,
+      noCaps: true,
+      color: 'negative',
+      label: t('painel.barb.recusar')
+    }
+  }).onOk(() =>
+    alterar(
+      b,
+      { recusado_em: new Date().toISOString() },
+      t('painel.barb.recusado', { nome: b.nome || b.email })
+    )
+  )
+}
+
+/** Excluir de vez (só quem nunca foi aprovado): apaga a conta de login. */
+function confirmarExcluir(b) {
+  $q.dialog({
+    title: t('painel.barb.excluirTitulo'),
+    message: t('painel.barb.excluirTexto', { nome: b.nome || b.email }),
+    cancel: { flat: true, noCaps: true, label: t('painel.comum.cancelar') },
+    ok: {
+      unelevated: true,
+      noCaps: true,
+      color: 'negative',
+      label: t('painel.barb.excluir')
+    }
+  }).onOk(async () => {
+    salvando.value = b.id
+    const { error } = await supabase.rpc('excluir_cadastro', { p_id: b.id })
+    salvando.value = null
+    if (error) {
+      $q.notify({
+        type: 'negative',
+        message: mensagemDeErro(t, error, 'painel.comum.erroSalvar')
+      })
+      return
+    }
+    lista.value = lista.value.filter(x => x.id !== b.id)
+    $q.notify({ type: 'positive', message: t('painel.barb.excluido') })
+  })
 }
 
 function editar(b) {
@@ -575,6 +672,10 @@ onMounted(async () => {
 .bb-tag--admin {
   background: #0a0a0a;
   color: #fff;
+}
+.bb-tag--recusado {
+  background: var(--bad-tint);
+  color: var(--bad);
 }
 .bb-tag--pend {
   background: #fff4e0;

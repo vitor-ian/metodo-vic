@@ -67,6 +67,13 @@
 
       <div class="fd-grid">
         <div class="fd-main">
+          <!-- Relógios, acessórios e perfumes indicados pelo catálogo -->
+          <IndicacoesCard
+            v-if="CATEGORIAS_DO_FORM[ficha.tipo]"
+            :ficha="ficha"
+            @salvo="v => (ficha.indicacoes = v)"
+          />
+
           <!-- Respostas, na ordem das etapas do formulário -->
           <section class="pn-card">
             <div class="fd-sec-head">
@@ -203,6 +210,16 @@
 
           <section class="pn-card">
             <h2 class="pn-card__title">{{ $t('painel.ficha.dadosEnvio') }}</h2>
+            <q-btn
+              flat
+              no-caps
+              dense
+              color="primary"
+              icon="person"
+              class="fd-cliente-link"
+              :label="$t('painel.cli.verCliente')"
+              :to="linkDoCliente"
+            />
             <dl class="fd-dados">
               <dt>{{ $t('painel.ficha.whatsapp') }}</dt>
               <dd>{{ ficha.whatsapp }}</dd>
@@ -286,6 +303,9 @@ import { useQuasar, copyToClipboard } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import BrandIcon from '@/components/ui/BrandIcon.vue'
 import FotoSlot from '@/components/FotoSlot.vue'
+import IndicacoesCard from '@/components/IndicacoesCard.vue'
+import { CATEGORIAS_DO_FORM } from '@/data/catalogo.js'
+import { chaveCliente } from '@/composables/useClientes.js'
 import { supabase } from '@/config/supabase.js'
 import { useAuthStore } from '@/stores/auth.js'
 import { useFotos } from '@/composables/useFotos.js'
@@ -397,6 +417,13 @@ const origemTexto = computed(() => {
     .filter(Boolean)
     .join(' / ')
 })
+
+/** Página do cliente (todas as respostas, pedidos e avaliações dele). */
+const linkDoCliente = computed(() => ({
+  name: 'cliente',
+  params: { chave: chaveCliente(ficha.value?.whatsapp) || '0' },
+  query: auth.ehAdmin ? { b: ficha.value?.barbeiro_id } : {}
+}))
 
 /** Mensagem no idioma em que o cliente respondeu. */
 const linkCliente = computed(() => {
@@ -775,6 +802,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', teclas))
   margin-top: 0.75rem;
 }
 
+.fd-cliente-link {
+  margin: -0.5rem 0 0.75rem -0.35rem;
+}
 .fd-dados {
   display: grid;
   grid-template-columns: auto 1fr;

@@ -104,7 +104,17 @@
       </div>
 
       <template v-else>
-        <div v-if="!auth.ativo" class="pn-pendente">
+        <div
+          v-if="!auth.ativo && auth.perfil.recusado_em"
+          class="pn-pendente pn-pendente--recusado"
+        >
+          <q-icon name="block" size="20px" />
+          <span>
+            <strong>{{ $t('painel.menu.recusadoTitulo') }}</strong>
+            {{ $t('painel.menu.recusadoTexto') }}
+          </span>
+        </div>
+        <div v-else-if="!auth.ativo" class="pn-pendente">
           <q-icon name="hourglass_top" size="20px" />
           <span>
             <strong>{{ $t('painel.menu.pendenteTitulo') }}</strong>
@@ -157,6 +167,11 @@ const grupos = computed(() => [
         ]
       },
       {
+        to: '/painel/clientes',
+        label: 'painel.menu.clientes',
+        icon: 'contacts'
+      },
+      {
         to: '/painel/avaliacoes',
         label: 'painel.menu.avaliacoes',
         icon: 'star_rate'
@@ -192,6 +207,11 @@ const grupos = computed(() => [
               label: 'painel.menu.barbeiros',
               icon: 'groups',
               badge: pendentes.value || ''
+            },
+            {
+              to: '/painel/catalogo',
+              label: 'painel.menu.catalogo',
+              icon: 'inventory_2'
             }
           ]
         : [])
@@ -228,6 +248,7 @@ onMounted(async () => {
       .from('perfis')
       .select('id', { count: 'exact', head: true })
       .eq('ativo', false)
+      .is('recusado_em', null)
     pendentes.value = count || 0
   }
 })
@@ -420,6 +441,10 @@ onMounted(async () => {
   background: var(--warn-tint);
   color: var(--warn);
   font-size: 0.9rem;
+}
+.pn-pendente--recusado {
+  background: var(--bad-tint);
+  color: var(--bad);
 }
 .pn-pendente strong {
   margin-right: 0.25rem;

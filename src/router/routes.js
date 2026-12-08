@@ -1,7 +1,8 @@
 /**
  * Áreas:
  *  - /:slug — a página do barbeiro, com os planos e o checkout (fictício).
- *  - /:slug/:tipo — os formulários de serviço (coloração, estilo...).
+ *  - /:slug/:tipo — os formulários de serviço (coloração, vestimenta...).
+ *    /:slug/estilo e /:slug/paleta, de antes da união, levam à coloração.
  *  - /pedido/:id?t= — o pedido do cliente e os formulários do plano.
  *  - /diagnostico/:slug — o diagnóstico visagista, pelo link do barbeiro.
  *    Público, sem cabeçalho do painel.
@@ -108,6 +109,22 @@ const routes = [
         component: () => import('@/pages/painel/AvaliacoesPage.vue')
       },
       {
+        path: 'clientes',
+        name: 'clientes',
+        component: () => import('@/pages/painel/ClientesPage.vue')
+      },
+      {
+        path: 'clientes/:chave',
+        name: 'cliente',
+        component: () => import('@/pages/painel/ClienteDetalhePage.vue')
+      },
+      {
+        path: 'catalogo',
+        name: 'catalogo',
+        component: () => import('@/pages/painel/CatalogoPage.vue'),
+        meta: { admin: true }
+      },
+      {
         path: 'barbeiros',
         name: 'barbeiros',
         component: () => import('@/pages/painel/BarbeirosPage.vue'),
@@ -123,7 +140,14 @@ const routes = [
     component: () => import('@/pages/VitrinePage.vue')
   },
   {
-    path: '/:slug([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/:tipo(coloracao|estilo|paleta|vestimenta|acessorios|perfumes)',
+    path: '/:slug([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/:tipo(estilo|paleta)',
+    redirect: to => ({
+      path: `/${to.params.slug}/coloracao`,
+      query: to.query
+    })
+  },
+  {
+    path: '/:slug([a-z0-9][a-z0-9-]{1,38}[a-z0-9])/:tipo(coloracao|vestimenta|acessorios|perfumes)',
     component: () => import('@/pages/FichaPage.vue')
   },
 

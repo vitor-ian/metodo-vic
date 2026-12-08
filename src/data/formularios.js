@@ -2,8 +2,10 @@
  * Formulários de serviço do Método VIC (/<slug>/<tipo>).
  *
  * O diagnóstico visagista tem roteiro próprio (src/data/diagnostico.js). Aqui
- * ficam os outros seis: coloração, estilo, paleta, vestimenta, acessórios e
- * perfumes. Para mudar uma pergunta, edite o texto aqui: cada uma traz os três
+ * ficam os outros quatro: coloração e estilo, vestimenta, acessórios e
+ * perfumes. Estilo e paleta já foram formulários separados; hoje as perguntas
+ * deles fazem parte da coloração, e os objetos antigos ficam só para exibir
+ * respostas antigas no painel. Para mudar uma pergunta, edite o texto aqui: cada uma traz os três
  * idiomas juntos, na ordem [pt-BR, en-US, es].
  *
  * Os `id` (de pergunta e de opção) vão para o banco junto com o texto, então
@@ -73,10 +75,10 @@ const OCASIOES = op([
 ])
 
 /**
- * Os seis formulários, na ordem em que aparecem no painel e na página.
- * `fotos` são pedidas depois das respostas (chave `foto-<id>` no bucket).
+ * Formulários como foram escritos. `fotos` são pedidas depois das respostas
+ * (chave `foto-<id>` no bucket).
  */
-export const formularios = [
+const brutos = [
   {
     id: 'coloracao',
     icon: 'palette',
@@ -929,7 +931,7 @@ export const formularios = [
   {
     id: 'acessorios',
     icon: 'watch',
-    minutos: 3,
+    minutos: 5,
     nome: ['Acessórios', 'Accessories', 'Accesorios'],
     resumo: [
       'Relógio, óculos, metais e o quanto você quer que os detalhes apareçam.',
@@ -1028,6 +1030,150 @@ export const formularios = [
               ['leitura', 'Só para ler', 'Only for reading', 'Solo para leer'],
               ['sol', 'Só de sol', 'Sunglasses only', 'Solo de sol'],
               ['nao', 'Não uso', "I don't wear glasses", 'No uso']
+            ])
+          },
+          {
+            id: 'punho',
+            tipo: 'unica',
+            t: ['Seu punho é…', 'Your wrist is…', 'Tu muñeca es…'],
+            ajuda: [
+              'Ajuda a acertar o tamanho da caixa do relógio.',
+              'It helps get the watch case size right.',
+              'Ayuda a acertar el tamaño de la caja del reloj.'
+            ],
+            opcoes: op([
+              ['fino', 'Fino', 'Slim', 'Delgada'],
+              ['medio', 'Médio', 'Medium', 'Media'],
+              ['largo', 'Largo', 'Broad', 'Ancha'],
+              ['nao_sei', 'Não sei dizer', "I'm not sure", 'No sé']
+            ])
+          }
+        ]
+      },
+      {
+        titulo: [
+          'O que você procura',
+          "What you're looking for",
+          'Lo que buscas'
+        ],
+        perguntas: [
+          {
+            id: 'quer',
+            tipo: 'multipla',
+            t: [
+              'Quais acessórios você quer começar a usar ou trocar?',
+              'Which accessories do you want to start wearing or replace?',
+              '¿Qué accesorios quieres empezar a usar o cambiar?'
+            ],
+            opcoes: op([
+              ['relogio', 'Relógio', 'Watch', 'Reloj'],
+              [
+                'oculos_grau',
+                'Óculos de grau',
+                'Prescription glasses',
+                'Gafas graduadas'
+              ],
+              ['oculos_sol', 'Óculos de sol', 'Sunglasses', 'Gafas de sol'],
+              ['anel', 'Anel', 'Ring', 'Anillo'],
+              ['corrente', 'Corrente', 'Chain', 'Cadena'],
+              ['pulseira', 'Pulseira', 'Bracelet', 'Pulsera'],
+              ['cinto', 'Cinto', 'Belt', 'Cinturón'],
+              ['carteira', 'Carteira', 'Wallet', 'Billetera'],
+              ['bone', 'Boné ou chapéu', 'Cap or hat', 'Gorra o sombrero'],
+              [
+                'mochila',
+                'Mochila ou bolsa',
+                'Backpack or bag',
+                'Mochila o bolso'
+              ]
+            ])
+          },
+          {
+            id: 'estilo_geral',
+            tipo: 'multipla',
+            max: 2,
+            t: [
+              'Qual estilo de acessório tem mais a ver com você?',
+              'Which accessory style suits you best?',
+              '¿Qué estilo de accesorio va más contigo?'
+            ],
+            ajuda: ['Escolha até 2.', 'Pick up to 2.', 'Elige hasta 2.'],
+            opcoes: op([
+              ['classico', 'Clássico', 'Classic', 'Clásico'],
+              ['casual', 'Casual', 'Casual', 'Casual'],
+              ['esportivo', 'Esportivo', 'Sporty', 'Deportivo'],
+              ['minimalista', 'Minimalista', 'Minimalist', 'Minimalista'],
+              ['ousado', 'Ousado', 'Bold', 'Atrevido'],
+              ['vintage', 'Vintage', 'Vintage', 'Vintage']
+            ])
+          },
+          {
+            id: 'relogio_estilo',
+            tipo: 'multipla',
+            max: 3,
+            opcional: true,
+            t: [
+              'Se for um relógio, de qual tipo?',
+              'If it is a watch, which kind?',
+              'Si es un reloj, ¿de qué tipo?'
+            ],
+            ajuda: ['Escolha até 3.', 'Pick up to 3.', 'Elige hasta 3.'],
+            opcoes: op([
+              [
+                'classico',
+                'Social, clássico',
+                'Dress, classic',
+                'De vestir, clásico'
+              ],
+              ['minimalista', 'Minimalista', 'Minimalist', 'Minimalista'],
+              ['esportivo', 'Esportivo', 'Sporty', 'Deportivo'],
+              ['mergulho', 'Mergulhador', 'Diver', 'Buceo'],
+              ['cronografo', 'Cronógrafo', 'Chronograph', 'Cronógrafo'],
+              [
+                'aviador',
+                'Aviador ou militar',
+                'Pilot or field',
+                'Aviador o militar'
+              ],
+              ['vintage', 'Vintage, retrô', 'Vintage, retro', 'Vintage, retro'],
+              ['smart', 'Smartwatch', 'Smartwatch', 'Reloj inteligente']
+            ])
+          },
+          {
+            id: 'pulseira',
+            tipo: 'multipla',
+            opcional: true,
+            t: [
+              'Pulseira de relógio que você prefere',
+              'Preferred watch strap',
+              'Correa de reloj que prefieres'
+            ],
+            opcoes: op([
+              ['couro', 'Couro', 'Leather', 'Cuero'],
+              ['aco', 'Aço', 'Steel', 'Acero'],
+              ['borracha', 'Borracha', 'Rubber', 'Caucho'],
+              ['tecido', 'Tecido ou nylon', 'Fabric or nylon', 'Tela o nailon']
+            ])
+          },
+          {
+            id: 'investimento',
+            tipo: 'unica',
+            t: [
+              'Quanto você pensa em investir em cada peça?',
+              'How much are you thinking of spending per piece?',
+              '¿Cuánto piensas invertir en cada pieza?'
+            ],
+            opcoes: op([
+              ['acessivel', 'Acessível', 'Affordable', 'Accesible'],
+              ['intermediario', 'Intermediário', 'Mid-range', 'Intermedio'],
+              ['premium', 'Premium', 'Premium', 'Premium'],
+              ['luxo', 'Luxo', 'Luxury', 'Lujo'],
+              [
+                'indiferente',
+                'Sem preferência',
+                'No preference',
+                'Sin preferencia'
+              ]
             ])
           }
         ]
@@ -1257,11 +1403,12 @@ export const formularios = [
               ['acessivel', 'Acessível', 'Affordable', 'Accesible'],
               ['intermediario', 'Intermediário', 'Mid-range', 'Intermedio'],
               [
-                'nicho',
-                'Importado ou de nicho',
-                'Designer or niche',
-                'Importado o de nicho'
+                'premium',
+                'Importado de grife',
+                'Designer brands',
+                'Importado de marca'
               ],
+              ['nicho', 'De nicho, autoral', 'Niche', 'De nicho, de autor'],
               [
                 'indiferente',
                 'Sem preferência',
@@ -1275,6 +1422,73 @@ export const formularios = [
     ]
   }
 ]
+
+const [coloracaoAntiga, estilo, paleta, vestimenta, acessorios, perfumes] =
+  brutos
+
+/** Pergunta `id` de um formulário bruto. */
+const pq = (form, id) => {
+  const p = form.etapas.flatMap(e => e.perguntas).find(x => x.id === id)
+  if (!p) throw new Error(`pergunta ${form.id}.${id} não existe`)
+  return p
+}
+
+/**
+ * Coloração e estilo: um formulário só, com as perguntas que antes estavam em
+ * coloração, estilo e paleta. Os ids não se repetem entre os três.
+ */
+const coloracao = {
+  ...coloracaoAntiga,
+  minutos: 12,
+  resumo: [
+    'Seus tons naturais, as cores que você usa e quer usar, seu estilo e sua rotina.',
+    'Your natural tones, the colors you wear and want to wear, your style and your routine.',
+    'Tus tonos naturales, los colores que usas y quieres usar, tu estilo y tu rutina.'
+  ],
+  etapas: [
+    coloracaoAntiga.etapas[0],
+    {
+      titulo: ['Suas cores', 'Your colors', 'Tus colores'],
+      perguntas: [
+        pq(coloracaoAntiga, 'elogios'),
+        pq(coloracaoAntiga, 'evita'),
+        pq(paleta, 'quer'),
+        pq(paleta, 'neutros')
+      ]
+    },
+    {
+      titulo: ['Como você combina', 'How you combine', 'Cómo combinas'],
+      perguntas: [
+        pq(paleta, 'contraste'),
+        pq(paleta, 'estampas'),
+        pq(paleta, 'obrigatoria')
+      ]
+    },
+    {
+      titulo: ['Seu estilo', 'Your style', 'Tu estilo'],
+      perguntas: [
+        pq(estilo, 'palavras'),
+        pq(estilo, 'estilos'),
+        pq(coloracaoAntiga, 'estilo_hoje'),
+        pq(estilo, 'referencias')
+      ]
+    },
+    {
+      titulo: ['Rotina e objetivo', 'Routine and goal', 'Rutina y objetivo'],
+      perguntas: [
+        pq(estilo, 'ambiente'),
+        pq(estilo, 'ocasioes'),
+        pq(estilo, 'conforto'),
+        pq(estilo, 'mudanca'),
+        pq(estilo, 'nunca'),
+        pq(coloracaoAntiga, 'objetivo')
+      ]
+    }
+  ]
+}
+
+/** Os formulários de serviço, na ordem em que aparecem no painel e na página. */
+export const formularios = [coloracao, vestimenta, acessorios, perfumes]
 
 /** O diagnóstico visagista também entra nos planos e na página. */
 export const visagismo = {
@@ -1296,9 +1510,26 @@ export const visagismo = {
 /** Todos os formulários que um plano pode incluir, na ordem da página. */
 export const todosFormularios = [visagismo, ...formularios]
 
+/** Inclui estilo e paleta, para mostrar respostas enviadas antes da união. */
 export const formularioPorId = Object.fromEntries(
-  todosFormularios.map(f => [f.id, f])
+  [...todosFormularios, estilo, paleta].map(f => [f.id, f])
 )
+
+/**
+ * Formulários de um plano ou pedido, na versão atual: estilo e paleta (de
+ * antes da união) viram coloração, sem repetir.
+ */
+export function formulariosAtuais(ids) {
+  const vistos = new Set()
+  const lista = []
+  for (const id of ids || []) {
+    const atual = id === 'estilo' || id === 'paleta' ? 'coloracao' : id
+    if (vistos.has(atual) || !formularioPorId[atual]) continue
+    vistos.add(atual)
+    lista.push(formularioPorId[atual])
+  }
+  return lista
+}
 
 /** Todas as perguntas de um formulário, achatadas. */
 export function perguntasDe(form) {

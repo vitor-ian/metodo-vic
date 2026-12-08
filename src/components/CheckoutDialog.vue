@@ -309,7 +309,7 @@ import { useQuasar, copyToClipboard } from 'quasar'
 import { useI18n } from 'vue-i18n'
 import { supabase } from '@/config/supabase.js'
 import { moeda } from '@/config/site.js'
-import { formularioPorId, tr } from '@/data/formularios.js'
+import { formulariosAtuais, tr } from '@/data/formularios.js'
 
 /**
  * Checkout da página do barbeiro. O pagamento é FICTÍCIO: nada sai do
@@ -367,11 +367,7 @@ watch(
   }
 )
 
-const formsDoPlano = computed(() =>
-  (props.plano?.formularios || [])
-    .map(id => formularioPorId[id])
-    .filter(Boolean)
-)
+const formsDoPlano = computed(() => formulariosAtuais(props.plano?.formularios))
 
 const opcoesParcelas = computed(() => {
   const total = props.plano?.preco_centavos || 0
